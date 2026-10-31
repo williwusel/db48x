@@ -605,6 +605,15 @@ extern "C" void program_main()
             hadKey = true;
             record(main, "Got key %d", key);
 
+#if WASM
+            // Save request from the JavaScript side (tests::SAVE_PGM)
+            if (key == WASM_SAVE_KEY)
+            {
+                wasm_save_state();
+                continue;
+            }
+#endif // WASM
+
 #if !WASM
 #if SIMULATOR
             // Process test-harness commands
@@ -716,6 +725,27 @@ uint            memory_size           = 100;
 bool            noisy_tests           = false;
 bool            no_beep               = false;
 // test_command and tests::running are defined in tests.cc (same as Qt sim).
+
+static volatile uint wasm_state_saves = 0;
+
+void wasm_save_state()
+// ----------------------------------------------------------------------------
+//   Save the state file on the RPL thread and tell JavaScript to persist it
+// ----------------------------------------------------------------------------
+{
+    save_system_state_silent();
+    wasm_state_saves = wasm_state_saves + 1;
+}
+
+
+uint ui_state_saves()
+// ----------------------------------------------------------------------------
+//   Number of state saves, polled by JavaScript to sync IndexedDB
+// ----------------------------------------------------------------------------
+{
+    return wasm_state_saves;
+}
+
 
 static void *rpl_thread(void *)
 // ----------------------------------------------------------------------------

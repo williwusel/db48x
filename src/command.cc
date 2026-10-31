@@ -1104,6 +1104,9 @@ COMMAND_BODY(Version)
 {
     const utf8 version_text = (utf8)
         "DB48X " DB48X_VERSION "\n"
+#ifdef WASM_BUILD_TAG
+        "Build " WASM_BUILD_TAG "\n"
+#endif // WASM_BUILD_TAG
         "A modern implementation of\n"
         "Reverse Polish Lisp (RPL)\n"
         "and a tribute to\n"

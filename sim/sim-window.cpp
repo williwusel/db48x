@@ -1858,6 +1858,9 @@ bool tests::image_match(cstring file, int x, int y, int w, int h, bool force)
 //
 // ============================================================================
 
+#include <cstdio>
+#include <cstring>
+
 static uint refresh_count = 0;
 
 RECORDER(wasm, 16, "WASM interface");
@@ -1926,20 +1929,56 @@ int ui_file_selector(const char *title,
 }
 
 
+static void wasm_setting_path(char *path, size_t len, const char *name)
+// ----------------------------------------------------------------------------
+//   Settings are small files in state/, which JavaScript keeps in IndexedDB
+// ----------------------------------------------------------------------------
+{
+    snprintf(path, len, "state/.%s.setting", name);
+}
+
+
 void ui_save_setting(const char *name, const char *value)
 // ----------------------------------------------------------------------------
 //  Save some settings
 // ----------------------------------------------------------------------------
 {
+    char path[256];
+    wasm_setting_path(path, sizeof(path), name);
+    if (FILE *f = fopen(path, "w"))
+    {
+        fputs(value, f);
+        fclose(f);
+    }
 }
 
 
 size_t ui_read_setting(const char *name, char *value, size_t maxlen)
 // ----------------------------------------------------------------------------
-//  Save some settings
+//  Read some settings
 // ----------------------------------------------------------------------------
 {
-    return 0;
+    char path[256];
+    char buffer[256];
+    size_t len = 0;
+    wasm_setting_path(path, sizeof(path), name);
+    if (FILE *f = fopen(path, "r"))
+    {
+        len = fread(buffer, 1, sizeof(buffer) - 1, f);
+        fclose(f);
+    }
+    else if (strcmp(name, "state") == 0)
+    {
+        // Same default as the Qt simulator
+        len = snprintf(buffer, sizeof(buffer), "state/%s.48S", PROGRAM_NAME);
+    }
+    buffer[len] = 0;
+    if (value && maxlen)
+    {
+        strncpy(value, buffer, maxlen - 1);
+        value[maxlen - 1] = 0;
+    }
+    return len;
 }
 
 

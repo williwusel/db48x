@@ -81,6 +81,11 @@ bool                  load_system_state();
 bool                  save_system_state(void *);
 bool                  save_system_state();
 bool                  save_system_state_silent();
+#if WASM
+#define WASM_SAVE_KEY   107     // Same value as tests::SAVE_PGM
+void                  wasm_save_state();
+uint                  ui_state_saves();
+#endif // WASM
 bool                  load_saved_keymap(cstring name = nullptr);
 void                  power_off(bool offimg);
 void                  system_setup();

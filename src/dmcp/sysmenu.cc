@@ -875,6 +875,10 @@ void power_off(bool offimg)
 //   Power off the calculator
 // ----------------------------------------------------------------------------
 {
+#if WASM
+    // There is no battery-backed RAM in a browser: save state on Off
+    wasm_save_state();
+#endif // WASM
     SET_ST(STAT_PGM_END);
     power_check(false, offimg);
 }

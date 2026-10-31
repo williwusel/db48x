@@ -1,0 +1,14 @@
+{
+  "name": "DB50X",
+  "short_name": "DB50X",
+  "description": "DB50X RPL calculator (local WASM build)",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
