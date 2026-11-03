@@ -38,6 +38,7 @@
 /sim/db*x.app/
 /sim/db*x-*.mak
 /help/*.idx
+/help/.lang-*
 /.build/
 /.build_id
 /builds/
