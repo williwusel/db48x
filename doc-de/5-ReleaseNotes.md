@@ -378,7 +378,7 @@ Betreuern auf lange Sicht die Arbeit erleichtern.
 * Verbessertes Umverteilen im Löser um Singularitäten und Fehler herum
 * Pfad für grep-Tests bei fehlgeschlagenem Beispieltest korrigiert
 
-## Version 0.9.17 - Rationale Näherung, Indizierung, Android-Korrekturen
+## Version 0.9.17 - Rationale Näherung, Indizierung, Android-Fixes
 
 Diese inkrementelle Version bringt neue Funktionen und behebt eine Reihe von Fehlern.
 
