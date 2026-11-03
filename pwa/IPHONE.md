@@ -22,9 +22,12 @@ Ablauf:
 2. Der lokale Git-Hook `.git/hooks/post-commit` startet im Hintergrund
    `pwa/build.sh publish`.
 3. Das baut die WASM-Version mit deutscher Hilfe nach `pwa/dist/`, kopiert sie
-   in das Pages-Repository, committet dort auf `main` und pusht.
-4. GitHub Pages veröffentlicht den neuen Stand nach ein bis zwei Minuten.
-5. Die App auf dem iPhone holt ihn beim nächsten Start, solange das Gerät
+   in das Pages-Repository und committet dort auf `main`. Es pusht nicht und
+   greift überhaupt nicht aufs Netz zu.
+4. Gepusht wird nur von Hand, wenn eine neue Version aufs iPhone soll:
+   `git -C ../db50x-pwa push`, oder in VS Code im Ordner `db50x-pwa`.
+5. GitHub Pages veröffentlicht den neuen Stand nach ein bis zwei Minuten.
+6. Die App auf dem iPhone holt ihn beim nächsten Start, solange das Gerät
    online ist.
 
 ## Warum dieser Weg
@@ -102,27 +105,28 @@ die App in Safari.
 4. Pages einschalten: Settings → Pages → „Deploy from a branch“, Branch
    `main`, Ordner `/ (root)`, Save.
 
-### Zugangsdaten für den automatischen Push (offen)
+### Warum nur von Hand gepusht wird
 
-Der Hook läuft im Hintergrund und kann keine Anmeldung abfragen. Die
-Anmeldung von VS Code steht ihm nicht zur Verfügung, und im macOS-Schlüsselbund
-liegen keine GitHub-Zugangsdaten. Deshalb ist der erste automatische Lauf
-beim Push gescheitert (siehe Fehlersuche). Eine der beiden Varianten muss
-noch eingerichtet werden:
+Ein Push aus dem Hook bräuchte Zugangsdaten, die ein Hintergrundprozess ohne
+Rückfrage verwenden kann. Die Anmeldung von VS Code steht ihm nicht zur
+Verfügung, und im macOS-Schlüsselbund liegen keine GitHub-Zugangsdaten. Der
+erste Versuch mit automatischem Push ist daran gescheitert (siehe Chronik).
 
-- Fine-grained Personal Access Token: Auf GitHub unter Settings → Developer
-  settings → Fine-grained tokens ein Token erzeugen, nur für das Repository
-  `db50x-pwa`, Berechtigung „Contents: Read and write“. Es wird im
-  Schlüsselbund gespeichert. Der Hook kann damit nur dieses eine Repository
-  ändern. Das Token läuft nach höchstens einem Jahr ab.
-- SSH-Schlüssel: `~/.ssh/id_ed25519.pub` auf GitHub unter Settings → SSH and
-  GPG keys eintragen und das Remote umstellen:
+Statt dafür ein Token oder einen SSH-Schlüssel einzurichten, committet der
+Hook nur lokal. Gepusht wird von Hand mit der gewohnten Anmeldung. Damit
+entscheidest du selbst, wann eine neue Version aufs iPhone kommt.
 
-  ```bash
-  git -C ../db50x-pwa remote set-url origin git@github.com:williwusel/db50x-pwa.git
-  ```
+Wer später doch automatisch pushen will, hat zwei Möglichkeiten:
 
-  Läuft nicht ab, gilt aber für alle eigenen Repositories.
+- Fine-grained Personal Access Token, nur für `db50x-pwa`, Berechtigung
+  „Contents: Read and write“, im Schlüsselbund gespeichert. Gilt nur für
+  dieses eine Repository, läuft nach höchstens einem Jahr ab.
+- SSH-Schlüssel bei GitHub eintragen und das Remote auf
+  `git@github.com:williwusel/db50x-pwa.git` umstellen. Läuft nicht ab, gilt
+  aber für alle eigenen Repositories.
+
+Dann in `publish` in `pwa/build.sh` nach dem Commit wieder
+`git push -q origin main` ergänzen.
 
 ### iPhone
 
@@ -142,7 +146,7 @@ sichtbar und umgekehrt.
 
 ```bash
 pwa/build.sh           # bauen nach pwa/dist
-pwa/build.sh publish   # bauen und ins Pages-Repository veröffentlichen
+pwa/build.sh publish   # bauen und ins Pages-Repository committen (ohne Push)
 pwa/build.sh serve     # bauen und lokal per HTTPS ausliefern (mkcert)
 pwa/build.sh certs     # mkcert-Zertifikate erzeugen
 ```
@@ -158,12 +162,20 @@ Einstellungen über Umgebungsvariablen:
 
 `publish` macht nach dem Build im Pages-Repository:
 
-1. `git switch main` und `git pull --ff-only`.
+1. `git switch main`.
 2. `rsync --delete` von `pwa/dist/`, wobei `.git` und `.nojekyll` erhalten
    bleiben.
 3. `git commit -s` mit der Nachricht `DB50X PWA <git describe>` des
    Quell-Commits, zum Beispiel `DB50X PWA v0.10.0-6-g82a75e2a`.
-4. `git push origin main`.
+
+Es gibt kein `git pull`. Die lokale Kopie ist die einzige Quelle, auf
+GitHub ändert niemand etwas. Mehrere unveröffentlichte Builds sammeln sich
+als Commits an; ein Push überträgt sie alle, und GitHub Pages zeigt den
+neuesten. Was noch nicht gepusht ist, zeigt:
+
+```bash
+git -C ../db50x-pwa log --oneline origin/main..main
+```
 
 Endet die Version auf `-dirty`, enthielt das Arbeitsverzeichnis beim Build
 noch nicht committete Änderungen. Die sind dann mit in der App.
@@ -199,7 +211,7 @@ LC_ALL=C awk '{ if (length($0) > m) m = length($0) } END { print m " Byte" }' he
 
 Die erste Zeile muss `1` ausgeben, die zweite höchstens `79 Byte`.
 
-## Git-Hook für die automatische Veröffentlichung
+## Git-Hook für den automatischen Build
 
 Der Hook liegt in `.git/hooks/post-commit`. Er ist nicht Teil des
 Repositorys und existiert nur auf diesem Mac. Nach einem neuen Klon muss er
@@ -210,10 +222,10 @@ Verhalten:
 
 - Läuft nach jedem Commit im Hintergrund; der Commit selbst wartet nicht.
 - Ausgabe in `.git/pwa-publish.log`, am Ende eine macOS-Mitteilung
-  „Veröffentlicht: …“ oder „FEHLER, siehe .git/pwa-publish.log“.
+  „Bereit zum Push: …“ oder „FEHLER, siehe .git/pwa-publish.log“.
 - Mehrere schnelle Commits werden über `lockf` nacheinander gebaut.
 - Während eines Rebases oder Cherry-Picks wird nichts gebaut.
-- Fragt nie nach Zugangsdaten, sondern bricht sofort ab, wenn welche fehlen.
+- Pusht nicht und braucht keine Zugangsdaten.
 - Für einen einzelnen Commit abschalten: `PWA_PUBLISH=0 git commit …`
 - Von Hand auslösen: `pwa/build.sh publish`
 - Gespeicherte, aber nicht committete Änderungen lösen nichts aus.
@@ -223,7 +235,8 @@ Inhalt:
 ```bash
 #!/bin/bash
 # Local hook (not part of the repository): after each commit, build the
-# DB50X web app and publish it to the main branch of ../db50x-pwa.
+# DB50X web app and commit it to the main branch of ../db50x-pwa.
+# Pushing that repository is left to the user.
 # The build runs in the background; output goes to .git/pwa-publish.log.
 # Disable temporarily with: PWA_PUBLISH=0 git commit ...
 
@@ -238,8 +251,6 @@ TOP="$(git rev-parse --show-toplevel)"
 
 # GUI clients (VS Code, Fork...) often start hooks without the Homebrew PATH
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-# Nobody can answer a password prompt in the background: fail right away
-export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=/usr/bin/false SSH_ASKPASS=/usr/bin/false
 
 LOG="$GITDIR/pwa-publish.log"
 COMMIT="$(git log -1 --format='%h %s')"
@@ -249,7 +260,7 @@ COMMIT="$(git log -1 --format='%h %s')"
     echo "==> $(date '+%F %T') Start: $COMMIT"
     # lockf queues builds of commits made while a build is still running
     if lockf -k "$GITDIR/pwa-publish.lock" pwa/build.sh publish; then
-        msg="Veröffentlicht: $COMMIT"
+        msg="Bereit zum Push: $COMMIT"
     else
         msg="FEHLER, siehe .git/pwa-publish.log"
     fi
@@ -258,13 +269,17 @@ COMMIT="$(git log -1 --format='%h %s')"
               >/dev/null 2>&1
 ) </dev/null >>"$LOG" 2>&1 &
 
-echo "DB50X PWA: Build und Veröffentlichung laufen im Hintergrund ($LOG)"
+echo "DB50X PWA: Build läuft im Hintergrund ($LOG)"
 exit 0
 ```
 
 ## Updates auf dem iPhone
 
-Nach einer Veröffentlichung die App einmal online öffnen. Der Service Worker
+1. Im db48x-Projekt committen; der Hook baut und meldet „Bereit zum Push“.
+2. `git -C ../db50x-pwa push`
+3. Ein bis zwei Minuten warten, bis GitHub Pages den Stand veröffentlicht hat.
+
+Dann die App einmal online öffnen. Der Service Worker
 erkennt die neue Version, lädt sie, startet die App neu und sichert vorher
 den Zustand. Unten erscheint kurz die neue Build-Version. Zur Sicherheit noch
 einmal schließen und öffnen.
@@ -282,8 +297,8 @@ Für ein Update:
 3. App auf dem iPhone öffnen, schließen und wieder öffnen.
 4. Repository wieder auf privat stellen.
 
-Der Hook pusht auch in ein privates Repository, sobald die Zugangsdaten
-eingerichtet sind. Beim Öffentlichmachen ist dann sofort der neueste Stand da.
+Pushen geht auch, während das Repository privat ist. Beim Öffentlichmachen
+ist dann sofort der neueste Stand da.
 
 Einschränkungen:
 
@@ -345,21 +360,16 @@ Meldungen unten auf der Seite:
   die Seite nicht übernommen. Tab schließen und die Seite neu öffnen.
 - „Konnte db50x.js nicht laden.“: Datei fehlt auf der Seite, siehe oben.
 
-Automatische Veröffentlichung meldet FEHLER: Ende von `.git/pwa-publish.log`
-ansehen.
+Der Hook meldet FEHLER: Ende von `.git/pwa-publish.log` ansehen.
 
-- `remote: Repository not found` oder `Authentication failed`: Keine
-  Zugangsdaten für den Hintergrundprozess, siehe „Zugangsdaten für den
-  automatischen Push“. Das war beim ersten Lauf (Commit `82a75e2a`) der Fall.
-  Damals war das Repository noch privat, und ohne Anmeldung meldet GitHub
-  dann „not found“. Der Lauf brauchte außerdem rund eine Stunde, vermutlich
-  weil git auf eine Anmeldung wartete, die im Hintergrund niemand beantworten
-  konnte. Seitdem bricht der Hook in diesem Fall sofort ab.
 - `Build-Ausgabe … fehlt` oder Compilerfehler: Build-Problem. Im Projekt
   `pwa/build.sh` von Hand laufen lassen.
+- `Pages-Repository … fehlt`: `../db50x-pwa` gibt es nicht, oder
+  `PAGES_REPO` zeigt woanders hin.
+- Fehler bei `git switch main`: Im Pages-Repository gibt es nicht committete
+  Änderungen. Dort aufräumen.
 
-Nach dem Einrichten der Zugangsdaten die ausstehende Veröffentlichung von
-Hand nachholen:
+Einen ausgefallenen Build von Hand nachholen:
 
 ```bash
 pwa/build.sh publish
@@ -375,6 +385,11 @@ pwa/build.sh publish
 - `b21b452e`: zu lange Überschrift in `doc-de/5-ReleaseNotes.md` gekürzt.
 - Pages-Repository: Build `v0.10.0-5-gb21b452e` von Hand gepusht. Repository
   öffentlich gemacht, Pages eingeschaltet. Die App läuft auf dem iPhone.
-- `82a75e2a`: `pwa/build.sh publish` und der lokale Hook. Der erste
-  automatische Lauf scheiterte am Push (fehlende Zugangsdaten). Danach hat der
-  Hook die Einstellung bekommen, nie auf eine Anmeldung zu warten.
+- `82a75e2a`: `pwa/build.sh publish` und der lokale Hook, damals noch mit
+  `git pull` und `git push`. Der erste automatische Lauf scheiterte mit
+  „Repository not found / Authentication failed“: Der Hintergrundprozess hat
+  keine GitHub-Zugangsdaten, und das Repository war zu dem Zeitpunkt noch
+  privat. Der Lauf brauchte rund eine Stunde, vermutlich weil git auf eine
+  Anmeldung wartete.
+- Danach umgestellt: `publish` committet nur noch lokal, gepusht wird von
+  Hand.

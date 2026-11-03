@@ -5,7 +5,7 @@
 #   pwa/build.sh certs    create HTTPS certificates with mkcert in pwa/certs
 #   pwa/build.sh serve    build, then start the HTTPS server
 #   pwa/build.sh publish  build, then commit pwa/dist to the main branch of
-#                         the GitHub Pages repository and push it
+#                         the GitHub Pages repository (pushing is left to you)
 #
 # The Pages repository is a separate clone holding only the built files,
 # by default ../db50x-pwa next to this repository (PAGES_REPO=... to change).
@@ -129,14 +129,13 @@ publish() {
     echo "==> $PAGES_REPO (main) aktualisieren"
     cd "$PAGES_REPO"
     git switch -q main
-    git pull -q --ff-only
     rsync -a --delete --exclude .git --exclude .nojekyll --exclude .DS_Store \
           "$DIST/" ./
     touch .nojekyll
     git add -A
     git commit -q -s -m "DB50X PWA $source"
-    git push -q origin main
-    echo "==> veröffentlicht: $(git log -1 --format='%h %s')"
+    echo "==> committet: $(git log -1 --format='%h %s')"
+    echo "    Veröffentlichen: git -C $PAGES_REPO push"
 }
 
 case "${1:-build}" in
