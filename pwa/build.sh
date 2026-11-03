@@ -4,6 +4,11 @@
 #   pwa/build.sh          build WASM (make wasm NAME=db50x) and assemble pwa/dist
 #   pwa/build.sh certs    create HTTPS certificates with mkcert in pwa/certs
 #   pwa/build.sh serve    build, then start the HTTPS server
+#   pwa/build.sh publish  build, then commit pwa/dist to the main branch of
+#                         the GitHub Pages repository and push it
+#
+# The Pages repository is a separate clone holding only the built files,
+# by default ../db50x-pwa next to this repository (PAGES_REPO=... to change).
 #
 # The built-in help is German (doc-de/) by default; HELP_LANG=en for English.
 #
@@ -17,6 +22,7 @@ COLOR="${COLOR-color}"
 # Language of the built-in help: de (doc-de/) or en (doc/)
 HELP_LANG="${HELP_LANG:-de}"
 DIST="$PWA/dist"
+PAGES_REPO="${PAGES_REPO:-$TOP/../db50x-pwa}"
 
 certs() {
     command -v mkcert >/dev/null || { echo "mkcert fehlt: brew install mkcert"; exit 1; }
@@ -116,9 +122,27 @@ CFG
     ls -la "$DIST"
 }
 
+publish() {
+    [ -d "$PAGES_REPO/.git" ] || { echo "Pages-Repository $PAGES_REPO fehlt"; exit 1; }
+    local source
+    source="$(git -C "$TOP" describe --always --dirty)"
+    echo "==> $PAGES_REPO (main) aktualisieren"
+    cd "$PAGES_REPO"
+    git switch -q main
+    git pull -q --ff-only
+    rsync -a --delete --exclude .git --exclude .nojekyll --exclude .DS_Store \
+          "$DIST/" ./
+    touch .nojekyll
+    git add -A
+    git commit -q -s -m "DB50X PWA $source"
+    git push -q origin main
+    echo "==> veröffentlicht: $(git log -1 --format='%h %s')"
+}
+
 case "${1:-build}" in
     certs) certs ;;
     build) build ;;
     serve) build; exec node "$PWA/serve.mjs" ;;
-    *) echo "Verwendung: $0 [build|certs|serve]"; exit 1 ;;
+    publish) build; publish ;;
+    *) echo "Verwendung: $0 [build|certs|serve|publish]"; exit 1 ;;
 esac
