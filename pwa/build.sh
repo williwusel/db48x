@@ -5,6 +5,8 @@
 #   pwa/build.sh certs    create HTTPS certificates with mkcert in pwa/certs
 #   pwa/build.sh serve    build, then start the HTTPS server
 #
+# The built-in help is German (doc-de/) by default; HELP_LANG=en for English.
+#
 set -euo pipefail
 
 PWA="$(cd "$(dirname "$0")" && pwd)"
@@ -12,6 +14,8 @@ TOP="$(cd "$PWA/.." && pwd)"
 NAME="${NAME:-db50x}"
 # Colour build like the DB50X App Store app (COLOR= for black and white)
 COLOR="${COLOR-color}"
+# Language of the built-in help: de (doc-de/) or en (doc/)
+HELP_LANG="${HELP_LANG:-de}"
 DIST="$PWA/dist"
 
 certs() {
@@ -71,6 +75,15 @@ CFG
     # file that uses it (Version command) so that it is always current.
     local extra_defines="$color_defines WASM_BUILD_TAG=\\\"$tag\\\""
     touch src/command.cc
+    # Always regenerate the help: make only rebuilds it when doc/ is newer,
+    # so it would otherwise keep whichever language was generated last.
+    case "$HELP_LANG" in
+        de) echo "==> deutsche Hilfe aus doc-de/"
+            bash tools/build-help-de.sh "$NAME" ;;
+        en) echo "==> englische Hilfe aus doc/"
+            rm -f "help/$NAME.md" "help/$NAME.idx" ;;
+        *)  echo "HELP_LANG=$HELP_LANG unbekannt (de oder en)"; exit 1 ;;
+    esac
     echo "==> make $make_target NAME=$NAME"
     make "$make_target" NAME="$NAME" TARGET="$target" \
          LDFLAGS_BUILDENV_wasm="$wasm_ldflags" DEFINES_dmcp="$extra_defines"
