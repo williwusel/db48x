@@ -1,0 +1,380 @@
+# DB50X auf dem iPhone über GitHub Pages
+
+Diese Anleitung beschreibt, wie der lokal gebaute DB50X als Offline-Web-App
+(PWA) auf iPhone oder iPad kommt, ohne Root-Zertifikat auf dem Gerät und
+ohne Apple-Developer-Account. Der Quellcode bleibt dabei nur lokal; auf
+GitHub liegen ausschließlich die fertig gebauten Dateien.
+
+Die ältere Variante mit eigenem HTTPS-Server und mkcert-Zertifikat steht in
+`pwa/README.md`.
+
+## Überblick
+
+| Teil | Ort | Inhalt | Öffentlich |
+| --- | --- | --- | --- |
+| db48x-Projekt | `~/DokumenteLokal/GitHub/db48x` | Quellcode, `doc-de/`, Build-Skripte | nein, nur lokal |
+| Pages-Repository | `~/DokumenteLokal/GitHub/db50x-pwa` | nur der Inhalt von `pwa/dist/` | GitHub `williwusel/db50x-pwa` |
+| Website | `https://williwusel.github.io/db50x-pwa/` | die App | ja, solange das Repository öffentlich ist |
+
+Ablauf:
+
+1. Commit im db48x-Projekt.
+2. Der lokale Git-Hook `.git/hooks/post-commit` startet im Hintergrund
+   `pwa/build.sh publish`.
+3. Das baut die WASM-Version mit deutscher Hilfe nach `pwa/dist/`, kopiert sie
+   in das Pages-Repository, committet dort auf `main` und pusht.
+4. GitHub Pages veröffentlicht den neuen Stand nach ein bis zwei Minuten.
+5. Die App auf dem iPhone holt ihn beim nächsten Start, solange das Gerät
+   online ist.
+
+## Warum dieser Weg
+
+Ohne Developer-Account und ohne eigenes Root-Zertifikat bleibt praktisch nur
+eine Web-App:
+
+- Native App: Das Projekt hat keine iOS-Version, nur den Qt-Simulator,
+  WebAssembly und Android. Mit Xcode und kostenloser Apple-ID wäre eine
+  selbst signierte App außerdem nur 7 Tage gültig.
+- Lokaler Server (`pwa/build.sh serve`): Das iPhone verlangt HTTPS. Das
+  mkcert-Zertifikat dafür erfordert ein Root-Zertifikat auf dem Gerät.
+- Öffentlicher Hoster mit normalem Zertifikat: Kein Eingriff auf dem Gerät
+  nötig. GitHub Pages ist kostenlos und hat eine feste Adresse. Die feste
+  Adresse ist wichtig, weil der gespeicherte Zustand (Stack, Variablen) an
+  die Adresse gebunden ist und Updates ihn sonst verlieren würden.
+
+Alternativen, die auch funktionieren würden:
+
+- Netlify oder Cloudflare Pages: Ordner hochladen oder aus einem privaten
+  Repository veröffentlichen. Braucht ein kostenloses Konto. Bei Cloudflare
+  kann man mit Cloudflare Access einen echten Zugangsschutz davorschalten.
+- Cloudflare Quick Tunnel (`cloudflared tunnel --url …`): Kein Konto nötig,
+  aber die Adresse ändert sich bei jedem Start. Taugt nur zum Ausprobieren.
+
+## Technischer Hintergrund
+
+Die WASM-Version nutzt Threads und braucht deshalb `SharedArrayBuffer`. Das
+erlaubt der Browser nur, wenn die Seite cross-origin-isoliert ist, also mit
+den Headern `Cross-Origin-Opener-Policy: same-origin` und
+`Cross-Origin-Embedder-Policy: require-corp` ausgeliefert wird.
+
+GitHub Pages kann keine eigenen Header setzen. Das übernimmt der Service
+Worker `sw.js` (aus `pwa/sw.js.in`):
+
+- Beim ersten Besuch registriert `index.html` den Service Worker. Der lädt
+  alle Dateien in den Offline-Cache, rund 17 MB, davon fast alles
+  `db50x.wasm`.
+- Danach lädt die Seite sich einmal neu. Jetzt kommen alle Antworten aus dem
+  Service Worker, und er fügt die beiden Header hinzu.
+- Damit ist die Seite isoliert, und der Rechner startet. Beim Start steht
+  unten für drei Sekunden die Build-Version, zum Beispiel
+  `Build v0.10.0-6-g82a75e2a-pwa-20261103-1230`.
+- Der Zustand liegt im Verzeichnis `state/`, das in IndexedDB gespeichert
+  wird. Die Meldung `No such file or directory opening state/DB50X.48S` beim
+  allerersten Start ist normal.
+
+In Chrome ist dieser Ablauf mit der Live-Seite getestet; auf dem iPhone läuft
+die App in Safari.
+
+## Einmalige Einrichtung
+
+### Pages-Repository (erledigt)
+
+1. Auf GitHub das leere Repository `db50x-pwa` anlegen, ohne README,
+   `.gitignore` oder Lizenz.
+2. Lokal als eigenen Ordner neben dem Projekt anlegen, nicht in `pwa/dist`,
+   denn `build.sh` löscht diesen Ordner bei jedem Build:
+
+   ```bash
+   mkdir ../db50x-pwa && cd ../db50x-pwa
+   git init -b main
+   rsync -a --exclude .DS_Store ../db48x/pwa/dist/ ./
+   touch .nojekyll
+   git add -A && git commit -s -m "DB50X PWA"
+   git remote add origin https://github.com/williwusel/db50x-pwa.git
+   git push -u origin main
+   ```
+
+   `.nojekyll` sorgt dafür, dass GitHub Pages die Dateien unverändert
+   ausliefert.
+3. Repository auf öffentlich stellen: Settings → General → Danger Zone →
+   „Change visibility“ → Public. Bei einem kostenlosen GitHub-Konto
+   funktioniert Pages nur mit öffentlichen Repositories.
+4. Pages einschalten: Settings → Pages → „Deploy from a branch“, Branch
+   `main`, Ordner `/ (root)`, Save.
+
+### Zugangsdaten für den automatischen Push (offen)
+
+Der Hook läuft im Hintergrund und kann keine Anmeldung abfragen. Die
+Anmeldung von VS Code steht ihm nicht zur Verfügung, und im macOS-Schlüsselbund
+liegen keine GitHub-Zugangsdaten. Deshalb ist der erste automatische Lauf
+beim Push gescheitert (siehe Fehlersuche). Eine der beiden Varianten muss
+noch eingerichtet werden:
+
+- Fine-grained Personal Access Token: Auf GitHub unter Settings → Developer
+  settings → Fine-grained tokens ein Token erzeugen, nur für das Repository
+  `db50x-pwa`, Berechtigung „Contents: Read and write“. Es wird im
+  Schlüsselbund gespeichert. Der Hook kann damit nur dieses eine Repository
+  ändern. Das Token läuft nach höchstens einem Jahr ab.
+- SSH-Schlüssel: `~/.ssh/id_ed25519.pub` auf GitHub unter Settings → SSH and
+  GPG keys eintragen und das Remote umstellen:
+
+  ```bash
+  git -C ../db50x-pwa remote set-url origin git@github.com:williwusel/db50x-pwa.git
+  ```
+
+  Läuft nicht ab, gilt aber für alle eigenen Repositories.
+
+### iPhone
+
+1. In Safari `https://williwusel.github.io/db50x-pwa/` öffnen. Die Seite lädt
+   sich einmal neu, dann erscheint der Rechner.
+2. Teilen → „Zum Home-Bildschirm“ → Hinzufügen. Ohne diesen Schritt bleibt es
+   eine normale Webseite. Einen Installationsknopf wie bei Android gibt es auf
+   dem iPhone nicht.
+3. Die App ab jetzt über das Symbol auf dem Home-Bildschirm starten. Sie hat
+   einen eigenen Speicher, getrennt von Safari, und lädt beim ersten Start
+   alles noch einmal. Danach läuft sie auch im Flugmodus.
+
+Was in Safari eingegeben wurde, ist in der App vom Home-Bildschirm nicht
+sichtbar und umgekehrt.
+
+## `pwa/build.sh`
+
+```bash
+pwa/build.sh           # bauen nach pwa/dist
+pwa/build.sh publish   # bauen und ins Pages-Repository veröffentlichen
+pwa/build.sh serve     # bauen und lokal per HTTPS ausliefern (mkcert)
+pwa/build.sh certs     # mkcert-Zertifikate erzeugen
+```
+
+Einstellungen über Umgebungsvariablen:
+
+| Variable | Standard | Bedeutung |
+| --- | --- | --- |
+| `HELP_LANG` | `de` | Sprache der eingebauten Hilfe: `de` aus `doc-de/`, `en` aus `doc/` |
+| `PAGES_REPO` | `../db50x-pwa` | Klon des Pages-Repositorys für `publish` |
+| `COLOR` | `color` | Farb-Build; `COLOR=` für Schwarz-Weiß |
+| `NAME` | `db50x` | Zielmodell |
+
+`publish` macht nach dem Build im Pages-Repository:
+
+1. `git switch main` und `git pull --ff-only`.
+2. `rsync --delete` von `pwa/dist/`, wobei `.git` und `.nojekyll` erhalten
+   bleiben.
+3. `git commit -s` mit der Nachricht `DB50X PWA <git describe>` des
+   Quell-Commits, zum Beispiel `DB50X PWA v0.10.0-6-g82a75e2a`.
+4. `git push origin main`.
+
+Endet die Version auf `-dirty`, enthielt das Arbeitsverzeichnis beim Build
+noch nicht committete Änderungen. Die sind dann mit in der App.
+
+## Deutsche Hilfe
+
+Die Hilfe des Rechners kommt aus `help/db50x.md` und `help/db50x.idx`. Beide
+werden beim Build in `db50x.wasm` eingebettet.
+
+- `tools/build-help-de.sh db50x` erzeugt beide Dateien aus `doc-de/`.
+- `pwa/build.sh` ruft das bei jedem Build auf. Ohne diesen Schritt würde
+  `make` die Hilfe nur dann neu erzeugen, wenn `doc/` neuer ist, und zwar
+  auf Englisch. Ein `git pull`, der `doc/` ändert, hätte die deutsche Hilfe
+  sonst unbemerkt ersetzt.
+- Die Patches `tools/makefile-doc-de.patch` und `tools/help-lang.patch` sind
+  nicht angewendet. Der normale `make`-Weg baut weiterhin die englische Hilfe.
+
+Grenze für Überschriften: Der Rechner liest den Index zeilenweise in einen
+Puffer von 80 Byte (`byte ref[80]` in `src/user_interface.cc`). Eine
+Index-Zeile, also Byte-Position, Doppelpunkt und Überschrift, darf deshalb
+höchstens 79 Byte lang sein. Umlaute zählen doppelt. Ist sie länger, findet
+die Hilfe diesen Abschnitt nicht. `tools/build-help-de.sh` warnt dann mit
+`Warning: some help header in help/db50x.idx exceeds 80 bytes`. Deshalb
+wurde in `doc-de/5-ReleaseNotes.md` „Android-Korrekturen“ zu „Android-Fixes“
+gekürzt (Commit `b21b452e`).
+
+Prüfen, ob die deutsche Hilfe in der App steckt und der Index stimmt:
+
+```bash
+LC_ALL=C grep -c -a -F "Das Projekt DB50X will das Benutzererlebnis" pwa/dist/db50x.wasm
+LC_ALL=C awk '{ if (length($0) > m) m = length($0) } END { print m " Byte" }' help/db50x.idx
+```
+
+Die erste Zeile muss `1` ausgeben, die zweite höchstens `79 Byte`.
+
+## Git-Hook für die automatische Veröffentlichung
+
+Der Hook liegt in `.git/hooks/post-commit`. Er ist nicht Teil des
+Repositorys und existiert nur auf diesem Mac. Nach einem neuen Klon muss er
+neu angelegt und mit `chmod +x .git/hooks/post-commit` ausführbar gemacht
+werden.
+
+Verhalten:
+
+- Läuft nach jedem Commit im Hintergrund; der Commit selbst wartet nicht.
+- Ausgabe in `.git/pwa-publish.log`, am Ende eine macOS-Mitteilung
+  „Veröffentlicht: …“ oder „FEHLER, siehe .git/pwa-publish.log“.
+- Mehrere schnelle Commits werden über `lockf` nacheinander gebaut.
+- Während eines Rebases oder Cherry-Picks wird nichts gebaut.
+- Fragt nie nach Zugangsdaten, sondern bricht sofort ab, wenn welche fehlen.
+- Für einen einzelnen Commit abschalten: `PWA_PUBLISH=0 git commit …`
+- Von Hand auslösen: `pwa/build.sh publish`
+- Gespeicherte, aber nicht committete Änderungen lösen nichts aus.
+
+Inhalt:
+
+```bash
+#!/bin/bash
+# Local hook (not part of the repository): after each commit, build the
+# DB50X web app and publish it to the main branch of ../db50x-pwa.
+# The build runs in the background; output goes to .git/pwa-publish.log.
+# Disable temporarily with: PWA_PUBLISH=0 git commit ...
+
+[ "${PWA_PUBLISH:-1}" = 0 ] && exit 0
+
+GITDIR="$(git rev-parse --absolute-git-dir)"
+TOP="$(git rev-parse --show-toplevel)"
+
+# Not for each commit of a rebase, cherry-pick sequence or merge in progress
+[ -d "$GITDIR/rebase-merge" ] || [ -d "$GITDIR/rebase-apply" ] && exit 0
+[ -f "$GITDIR/CHERRY_PICK_HEAD" ] || [ -f "$GITDIR/sequencer/todo" ] && exit 0
+
+# GUI clients (VS Code, Fork...) often start hooks without the Homebrew PATH
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+# Nobody can answer a password prompt in the background: fail right away
+export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=/usr/bin/false SSH_ASKPASS=/usr/bin/false
+
+LOG="$GITDIR/pwa-publish.log"
+COMMIT="$(git log -1 --format='%h %s')"
+
+(
+    cd "$TOP" || exit 1
+    echo "==> $(date '+%F %T') Start: $COMMIT"
+    # lockf queues builds of commits made while a build is still running
+    if lockf -k "$GITDIR/pwa-publish.lock" pwa/build.sh publish; then
+        msg="Veröffentlicht: $COMMIT"
+    else
+        msg="FEHLER, siehe .git/pwa-publish.log"
+    fi
+    echo "==> $(date '+%F %T') $msg"
+    osascript -e "display notification \"${msg//\"/}\" with title \"DB50X PWA\"" \
+              >/dev/null 2>&1
+) </dev/null >>"$LOG" 2>&1 &
+
+echo "DB50X PWA: Build und Veröffentlichung laufen im Hintergrund ($LOG)"
+exit 0
+```
+
+## Updates auf dem iPhone
+
+Nach einer Veröffentlichung die App einmal online öffnen. Der Service Worker
+erkennt die neue Version, lädt sie, startet die App neu und sichert vorher
+den Zustand. Unten erscheint kurz die neue Build-Version. Zur Sicherheit noch
+einmal schließen und öffnen.
+
+## Repository zwischendurch privat schalten
+
+Das geht. Die installierte App läuft weiter, weil sie aus dem Offline-Cache
+startet. Ist die Seite nicht erreichbar, schlägt nur die Update-Prüfung fehl.
+
+Für ein Update:
+
+1. Repository öffentlich stellen. Falls nötig, Pages erneut einschalten
+   (Settings → Pages → `main`, `/ (root)`).
+2. Ein bis zwei Minuten warten, bis die Seite erreichbar ist.
+3. App auf dem iPhone öffnen, schließen und wieder öffnen.
+4. Repository wieder auf privat stellen.
+
+Der Hook pusht auch in ein privates Repository, sobald die Zugangsdaten
+eingerichtet sind. Beim Öffentlichmachen ist dann sofort der neueste Stand da.
+
+Einschränkungen:
+
+- Solange das Repository privat ist, kann die App nicht neu installiert
+  werden: kein neues Gerät, keine gelöschte App. Räumt iOS bei Speichermangel
+  Website-Daten auf, ist die App bis zum nächsten öffentlichen Zeitraum weg,
+  zusammen mit dem gespeicherten Zustand.
+- Was einmal öffentlich war, kann jemand kopiert haben. Privat schalten holt
+  das nicht zurück.
+
+## Was öffentlich ist und was nicht
+
+- Öffentlich: die gebauten Dateien im Pages-Repository und deren
+  Commit-Historie, die nur aus Nachrichten wie `DB50X PWA v0.10.0-6-g82a75e2a`
+  besteht.
+- Nicht öffentlich: Quellcode, `doc-de/` und die Commits des db48x-Projekts.
+  Das Projekt wird nirgends gepusht.
+- Die deutsche Hilfe steckt als lesbarer Text in `db50x.wasm` und lässt sich
+  von dort herausziehen.
+- Lizenz: db48x steht unter der LGPLv3. Für die eigene Nutzung spielt das
+  keine Rolle. Wird ein veränderter Build öffentlich weitergegeben, sieht die
+  Lizenz vor, dass auch der zugehörige Quellcode zugänglich ist. Das ist keine
+  Rechtsberatung.
+
+## Fehlersuche
+
+Seite liefert 404:
+
+- Repository privat: Pages funktioniert mit kostenlosem Konto nur bei
+  öffentlichen Repositories.
+- Pages nicht eingeschaltet. Prüfen mit
+
+  ```bash
+  curl -s https://api.github.com/repos/williwusel/db50x-pwa | grep -E '"(visibility|has_pages)"'
+  ```
+
+  Erwartet: `"visibility": "public"` und `"has_pages": true`.
+- Gleich nach dem Einschalten oder einem Push braucht GitHub ein bis zwei
+  Minuten. Fortschritt im Reiter Actions („pages build and deployment“).
+
+Prüfen, ob alle Dateien ausgeliefert werden:
+
+```bash
+for f in "" sw.js db50x.js db50x.wasm db50x.worker.js; do
+  curl -s -o /dev/null -w "%{http_code} %{content_type} %{size_download} $f\n" \
+       "https://williwusel.github.io/db50x-pwa/$f"
+done
+curl -s https://williwusel.github.io/db50x-pwa/sw.js | grep "const VERSION"
+```
+
+Alle Zeilen müssen `200` zeigen, `db50x.wasm` mit `application/wasm` und
+rund 17 MB. Die letzte Zeile zeigt die veröffentlichte Version.
+
+Meldungen unten auf der Seite:
+
+- „Lade …“ und nichts passiert: Der Service Worker konnte die Dateien nicht
+  speichern. Neu laden, im WLAN.
+- „Fehler: Seite ist nicht cross-origin-isoliert …“: Der Service Worker hat
+  die Seite nicht übernommen. Tab schließen und die Seite neu öffnen.
+- „Konnte db50x.js nicht laden.“: Datei fehlt auf der Seite, siehe oben.
+
+Automatische Veröffentlichung meldet FEHLER: Ende von `.git/pwa-publish.log`
+ansehen.
+
+- `remote: Repository not found` oder `Authentication failed`: Keine
+  Zugangsdaten für den Hintergrundprozess, siehe „Zugangsdaten für den
+  automatischen Push“. Das war beim ersten Lauf (Commit `82a75e2a`) der Fall.
+  Damals war das Repository noch privat, und ohne Anmeldung meldet GitHub
+  dann „not found“. Der Lauf brauchte außerdem rund eine Stunde, vermutlich
+  weil git auf eine Anmeldung wartete, die im Hintergrund niemand beantworten
+  konnte. Seitdem bricht der Hook in diesem Fall sofort ab.
+- `Build-Ausgabe … fehlt` oder Compilerfehler: Build-Problem. Im Projekt
+  `pwa/build.sh` von Hand laufen lassen.
+
+Nach dem Einrichten der Zugangsdaten die ausstehende Veröffentlichung von
+Hand nachholen:
+
+```bash
+pwa/build.sh publish
+```
+
+## Chronik der Einrichtung (3. November 2026)
+
+- `2d71948e` (vorher vorhanden): deutsche Hilfe in `doc-de/` und
+  `tools/build-help-de.sh`.
+- Pages-Repository `db50x-pwa` angelegt. Erster Build `v0.10.0-3-g2d71948e`,
+  geprüft: deutsche Hilfe eingebettet, alle 5932 Index-Einträge korrekt.
+- `8cedb447`: `pwa/build.sh` erzeugt die deutsche Hilfe bei jedem Build.
+- `b21b452e`: zu lange Überschrift in `doc-de/5-ReleaseNotes.md` gekürzt.
+- Pages-Repository: Build `v0.10.0-5-gb21b452e` von Hand gepusht. Repository
+  öffentlich gemacht, Pages eingeschaltet. Die App läuft auf dem iPhone.
+- `82a75e2a`: `pwa/build.sh publish` und der lokale Hook. Der erste
+  automatische Lauf scheiterte am Push (fehlende Zugangsdaten). Danach hat der
+  Hook die Einstellung bekommen, nie auf eine Anmeldung zu warten.
