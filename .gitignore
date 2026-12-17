@@ -54,3 +54,5 @@
 /lib*.so
 /aqtinstqll.log
 /android
+.gradle/
+.npp-md-preview.html
