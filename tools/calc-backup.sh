@@ -19,7 +19,7 @@
 set -euo pipefail
 
 VOLNAME="DM42N"
-DEST="$HOME/Documents/SwissMicros-Backup"
+DEST="$HOME/DokumenteLokal/SwissMicros/Backup"
 IMAGE=0
 EJECT=0
 
