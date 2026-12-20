@@ -31163,6 +31163,114 @@ This is the opposite of `CompatibleBasedNumbers`.
 Display based numbers using the HP syntax, i.e. `#12ABh` for hexadecimal.
 This is the opposite of `ModernBasedNumbers`.
 
+# Date display settings
+
+These settings control how dates are shown, both in the status bar and for
+date objects such as `20261217_date`. Four independent choices make up the
+format: the separator, the order of day, month and year, whether the month is
+shown as a name or a number, and whether the day of the week is shown.
+
+The same settings are available in the `Setup` menu under `Status bar`, which
+cycles through the date orders with the `Date` entry.
+
+For example, the German style `17.12.2026` is obtained with:
+
+```rpl
+HideDayOfWeek HideMonthName DateDot
+20261217_date →Text
+ShowDayOfWeek ShowMonthName DateSlash
+@ Expecting "17.12.2026"
+```
+
+The ISO 8601 style `2026-12-17` is obtained with:
+
+```rpl
+HideDayOfWeek HideMonthName YearFirst MonthBeforeDay DateDash
+20261217_date →Text
+ShowDayOfWeek ShowMonthName YearLast DayBeforeMonth DateSlash
+@ Expecting "2026-12-17"
+```
+
+In both examples, the first line selects the format, the second line shows a
+date in that format, and the last line restores the default settings.
+
+## DateSlash
+
+Use `/` to separate the parts of a date, as in `Thu 17/Dec/2026`.
+This is the default.
+
+## DateDash
+
+Use `-` to separate the parts of a date, as in `Thu 17-Dec-2026`.
+
+## DateDot
+
+Use `.` to separate the parts of a date, as in `Thu 17.Dec.2026`.
+
+## DateSpace
+
+Use a space to separate the parts of a date, as in `Thu 17 Dec 2026`.
+
+## DayBeforeMonth
+
+Show the day before the month, as in `Thu 17/Dec/2026`.
+This is the default, and the opposite of `MonthBeforeDay`.
+
+## MonthBeforeDay
+
+Show the month before the day, as in `Thu Dec/17/2026`.
+This is the opposite of `DayBeforeMonth`.
+
+## YearLast
+
+Show the year after the day and month, as in `Thu 17/Dec/2026`.
+This is the default, and the opposite of `YearFirst`.
+
+## YearFirst
+
+Show the year before the day and month. Combined with `MonthBeforeDay`, this
+gives `Thu 2026/Dec/17`; combined with `DayBeforeMonth`, `Thu 2026/17/Dec`.
+This is the opposite of `YearLast`.
+
+## ShowMonthName
+
+Show the month as an abbreviated name, as in `Thu 17/Dec/2026`.
+This is the default, and the opposite of `HideMonthName`.
+
+## HideMonthName
+
+Show the month as a number, as in `Thu 17/12/2026`.
+This is the opposite of `ShowMonthName`.
+
+## ShowDayOfWeek
+
+Show the day of the week in front of the date, as in `Thu 17/Dec/2026`.
+This is the default, and the opposite of `HideDayOfWeek`.
+
+## HideDayOfWeek
+
+Do not show the day of the week, as in `17/Dec/2026`.
+This is the opposite of `ShowDayOfWeek`.
+
+## FourDigitYear
+
+Show the year with four digits, as in `Thu 17/Dec/2026`.
+This is the default, and the opposite of `TwoDigitYear`.
+
+## TwoDigitYear
+
+Show the year with two digits, as in `Thu 17/Dec/26`.
+This is the opposite of `FourDigitYear`.
+
+## ShowDate
+
+Show the date in the status bar. This is the default, and the opposite of
+`HideDate`. It does not change how date objects are shown on the stack.
+
+## HideDate
+
+Do not show the date in the status bar. This is the opposite of `ShowDate`.
+
 # Polynomial settings
 
 Settings for `PRoot`, `PCoef`, `PEval`, `Zeros`, and related polynomial commands.
