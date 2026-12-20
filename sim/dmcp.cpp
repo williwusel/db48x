@@ -205,6 +205,47 @@ void draw_power_off_image(int allow_errors)
 }
 
 
+static void unavailable_menu_item(uint8_t mid)
+// ----------------------------------------------------------------------------
+//   Explain why a menu item handled by DMCP on the calculator does nothing
+// ----------------------------------------------------------------------------
+{
+#if WASM
+    cstring where = "in the web app.";
+#else
+    cstring where = "in the simulator.";
+#endif // WASM
+    cstring lines[4] = { "Not available", where, "", "" };
+    if (mid == MI_SET_TIME || mid == MI_SET_DATE)
+    {
+        lines[0] = "Date and time come from";
+        lines[1] = "the device clock.";
+        lines[2] = "Date format:";
+        lines[3] = "Setup > Status bar";
+    }
+
+    lcd_writeClr(t24);
+    lcd_writeClr(t20);
+    lcd_clear_buf();
+    lcd_putsR(t20, "Not on this device");
+    for (uint i = 0; i < 4; i++)
+        lcd_putsAt(t24, i + 1, lines[i]);
+    lcd_putsAt(t24, 6, "Press any key");
+    lcd_refresh();
+    wait_for_key_press();
+}
+
+
+static void run_menu_item(uint8_t mid)
+// ----------------------------------------------------------------------------
+//   Run a menu item, explaining items that only DMCP implements
+// ----------------------------------------------------------------------------
+{
+    if (run_menu_item_app(mid) == MRET_UNIMPL)
+        unavailable_menu_item(mid);
+}
+
+
 int handle_menu(const smenu_t * menu_id, int action, int cur_line)
 // ----------------------------------------------------------------------------
 //   Display and handle a DMCP system menu
@@ -295,7 +336,7 @@ int handle_menu(const smenu_t * menu_id, int action, int cur_line)
                 break;
 
             case KEY_ENTER:
-                run_menu_item_app(menu_id->items[menu_line]);
+                run_menu_item(menu_id->items[menu_line]);
                 redraw = true;
                 break;
             }
@@ -304,7 +345,7 @@ int handle_menu(const smenu_t * menu_id, int action, int cur_line)
                 if (wanted <= count)
                 {
                     menu_line = wanted - 1;
-                    run_menu_item_app(menu_id->items[menu_line]);
+                    run_menu_item(menu_id->items[menu_line]);
                     redraw = true;
                 }
             }
