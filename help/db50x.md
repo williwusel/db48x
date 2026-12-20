@@ -31655,6 +31655,117 @@ Das Gegenteil ist `CompatibleBasedNumbers`.
 Zeigt Zahlen mit Basis in der HP-Syntax an, d. h. `#12ABh` für Hexadezimalzahlen.
 Das Gegenteil ist `ModernBasedNumbers`.
 
+# Einstellungen für die Datumsanzeige
+
+Diese Einstellungen legen fest, wie Datumsangaben angezeigt werden, sowohl in
+der Statuszeile als auch bei Datumsobjekten wie `20261217_date`. Das Format
+setzt sich aus vier unabhängigen Teilen zusammen: dem Trennzeichen, der
+Reihenfolge von Tag, Monat und Jahr, dem Monat als Name oder Zahl und der
+Anzeige des Wochentags.
+
+Dieselben Einstellungen gibt es im Menü `Setup` unter `Status bar`. Dort
+schaltet der Eintrag `Date` der Reihe nach durch die Reihenfolgen.
+
+Die deutsche Schreibweise `17.12.2026` erhält man zum Beispiel mit:
+
+```rpl
+HideDayOfWeek HideMonthName DateDot
+20261217_date →Text
+ShowDayOfWeek ShowMonthName DateSlash
+@ Expecting "17.12.2026"
+```
+
+Die Schreibweise nach ISO 8601, `2026-12-17`, erhält man mit:
+
+```rpl
+HideDayOfWeek HideMonthName YearFirst MonthBeforeDay DateDash
+20261217_date →Text
+ShowDayOfWeek ShowMonthName YearLast DayBeforeMonth DateSlash
+@ Expecting "2026-12-17"
+```
+
+In beiden Beispielen wählt die erste Zeile das Format, die zweite zeigt ein
+Datum in diesem Format, und die letzte Zeile stellt die Standardeinstellungen
+wieder her.
+
+## DateSlash
+
+Trennt die Teile eines Datums mit `/`, etwa `Thu 17/Dec/2026`.
+Das ist die Standardeinstellung.
+
+## DateDash
+
+Trennt die Teile eines Datums mit `-`, etwa `Thu 17-Dec-2026`.
+
+## DateDot
+
+Trennt die Teile eines Datums mit `.`, etwa `Thu 17.Dec.2026`.
+
+## DateSpace
+
+Trennt die Teile eines Datums mit einem Leerzeichen, etwa `Thu 17 Dec 2026`.
+
+## DayBeforeMonth
+
+Zeigt den Tag vor dem Monat, etwa `Thu 17/Dec/2026`.
+Das ist die Standardeinstellung und das Gegenteil von `MonthBeforeDay`.
+
+## MonthBeforeDay
+
+Zeigt den Monat vor dem Tag, etwa `Thu Dec/17/2026`.
+Das Gegenteil ist `DayBeforeMonth`.
+
+## YearLast
+
+Zeigt das Jahr nach Tag und Monat, etwa `Thu 17/Dec/2026`.
+Das ist die Standardeinstellung und das Gegenteil von `YearFirst`.
+
+## YearFirst
+
+Zeigt das Jahr vor Tag und Monat. Zusammen mit `MonthBeforeDay` ergibt das
+`Thu 2026/Dec/17`, zusammen mit `DayBeforeMonth` `Thu 2026/17/Dec`.
+Das Gegenteil ist `YearLast`.
+
+## ShowMonthName
+
+Zeigt den Monat als abgekürzten Namen, etwa `Thu 17/Dec/2026`.
+Das ist die Standardeinstellung und das Gegenteil von `HideMonthName`.
+
+## HideMonthName
+
+Zeigt den Monat als Zahl, etwa `Thu 17/12/2026`.
+Das Gegenteil ist `ShowMonthName`.
+
+## ShowDayOfWeek
+
+Zeigt den Wochentag vor dem Datum, etwa `Thu 17/Dec/2026`.
+Das ist die Standardeinstellung und das Gegenteil von `HideDayOfWeek`.
+
+## HideDayOfWeek
+
+Zeigt keinen Wochentag, etwa `17/Dec/2026`.
+Das Gegenteil ist `ShowDayOfWeek`.
+
+## FourDigitYear
+
+Zeigt das Jahr vierstellig, etwa `Thu 17/Dec/2026`.
+Das ist die Standardeinstellung und das Gegenteil von `TwoDigitYear`.
+
+## TwoDigitYear
+
+Zeigt das Jahr zweistellig, etwa `Thu 17/Dec/26`.
+Das Gegenteil ist `FourDigitYear`.
+
+## ShowDate
+
+Zeigt das Datum in der Statuszeile. Das ist die Standardeinstellung und das
+Gegenteil von `HideDate`. Die Anzeige von Datumsobjekten auf dem Stack ändert
+sich dadurch nicht.
+
+## HideDate
+
+Zeigt kein Datum in der Statuszeile. Das Gegenteil ist `ShowDate`.
+
 # Polynomeinstellungen
 
 Einstellungen für `PRoot`, `PCoef`, `PEval`, `Zeros` und verwandte
