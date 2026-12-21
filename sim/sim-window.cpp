@@ -42,6 +42,9 @@
 
 #if WASM
 #include "emcc.h"
+#include <dirent.h>
+#include <strings.h>
+#include <sys/stat.h>
 #else
 #include "sim-rpl.h"
 #include "ui_sim-window.h"
@@ -1914,6 +1917,167 @@ void ui_ms_sleep(uint ms_delay)
 }
 
 
+// ============================================================================
+//
+//   File selector of the web app
+//
+// ============================================================================
+//   Files live in the browser (state/ is kept in IndexedDB), so the selector
+//   is drawn on the calculator display. The page itself exports and imports
+//   files to and from the device (see pwa/index.html).
+
+enum { WASM_MAX_FILES = 64, WASM_NAME_LEN = 64, WASM_VISIBLE = 7 };
+static char wasm_files[WASM_MAX_FILES][WASM_NAME_LEN];
+
+
+static bool wasm_has_ext(const char *name, const char *ext)
+// ----------------------------------------------------------------------------
+//   Check if a file name ends with the given extension, ignoring case
+// ----------------------------------------------------------------------------
+{
+    size_t nlen = strlen(name);
+    size_t elen = strlen(ext);
+    return nlen > elen && strcasecmp(name + nlen - elen, ext) == 0;
+}
+
+
+static uint wasm_list_files(const char *dir, const char *ext)
+// ----------------------------------------------------------------------------
+//   Collect the files with the given extension, sorted by name
+// ----------------------------------------------------------------------------
+{
+    uint count = 0;
+    if (DIR *d = opendir(dir))
+    {
+        while (struct dirent *e = readdir(d))
+        {
+            if (e->d_name[0] == '.' || !wasm_has_ext(e->d_name, ext))
+                continue;
+            if (count >= WASM_MAX_FILES || strlen(e->d_name) >= WASM_NAME_LEN)
+                continue;
+            strcpy(wasm_files[count++], e->d_name);
+        }
+        closedir(d);
+    }
+
+    // Insertion sort, case-insensitive
+    for (uint i = 1; i < count; i++)
+    {
+        for (uint j = i; j > 0; j--)
+        {
+            if (strcasecmp(wasm_files[j - 1], wasm_files[j]) <= 0)
+                break;
+            char tmp[WASM_NAME_LEN];
+            strcpy(tmp, wasm_files[j]);
+            strcpy(wasm_files[j], wasm_files[j - 1]);
+            strcpy(wasm_files[j - 1], tmp);
+        }
+    }
+    return count;
+}
+
+
+static int wasm_wait_key()
+// ----------------------------------------------------------------------------
+//   Wait for a key press, ignoring key releases
+// ----------------------------------------------------------------------------
+{
+    while (true)
+    {
+        while (key_empty())
+            sys_sleep();
+        int key = key_pop();
+        if (key)
+            return key;
+    }
+}
+
+
+static void wasm_message(const char *title, const char *l1, const char *l2)
+// ----------------------------------------------------------------------------
+//   Show a message on the display until a key is pressed
+// ----------------------------------------------------------------------------
+{
+    lcd_writeClr(t24);
+    lcd_writeClr(t20);
+    lcd_clear_buf();
+    lcd_putsR(t20, title);
+    lcd_putsAt(t24, 1, l1);
+    lcd_putsAt(t24, 2, l2);
+    lcd_putsAt(t24, 5, "Press any key");
+    lcd_refresh();
+    wasm_wait_key();
+}
+
+
+static bool wasm_confirm(const char *title, const char *l1, const char *l2)
+// ----------------------------------------------------------------------------
+//   Ask a yes/no question on the display, ENTER means yes
+// ----------------------------------------------------------------------------
+{
+    lcd_writeClr(t24);
+    lcd_writeClr(t20);
+    lcd_clear_buf();
+    lcd_putsR(t20, title);
+    lcd_putsAt(t24, 1, l1);
+    lcd_putsAt(t24, 2, l2);
+    lcd_putsAt(t24, 4, "ENTER: Yes");
+    lcd_putsAt(t24, 5, "EXIT: No");
+    lcd_refresh();
+    while (true)
+    {
+        int key = wasm_wait_key();
+        if (key == KEY_ENTER)
+            return true;
+        if (key == KEY_EXIT || key == -1)
+            return false;
+    }
+}
+
+
+static bool wasm_ask_name(const char *title, const char *ext,
+                          char *name, size_t len)
+// ----------------------------------------------------------------------------
+//   Ask for a new file name with the browser's prompt
+// ----------------------------------------------------------------------------
+//   The prompt runs on the main thread while the RPL thread waits for it.
+{
+    // The code block must not contain commas outside parentheses
+    char raw[WASM_NAME_LEN] = { 0 };
+    int ok = MAIN_THREAD_EM_ASM_INT({
+        var answer = self.db50xAskName
+            ? self.db50xAskName(UTF8ToString($0), UTF8ToString($1))
+            : null;
+        if (answer === null)
+            return 0;
+        stringToUTF8(answer, $2, $3);
+        return 1;
+    }, title, PROGRAM_NAME, raw, sizeof(raw));
+    if (!ok)
+        return false;
+
+    // Keep only the base name, without leading and trailing spaces
+    const char *base = raw;
+    for (const char *p = raw; *p; p++)
+    {
+        if (*p == '/' || *p == '\\')
+            base = p + 1;
+    }
+    while (*base == ' ')
+        base++;
+    size_t blen = strlen(base);
+    while (blen && base[blen - 1] == ' ')
+        blen--;
+    if (!blen || *base == '.')
+        return false;
+
+    snprintf(name, len, "%.*s", (int) blen, base);
+    if (!wasm_has_ext(name, ext) && strlen(name) + strlen(ext) < len)
+        strcat(name, ext);
+    return true;
+}
+
+
 int ui_file_selector(const char *title,
                      const char *base_dir,
                      const char *ext,
@@ -1925,7 +2089,94 @@ int ui_file_selector(const char *title,
 //  File selector function
 // ----------------------------------------------------------------------------
 {
-    return 0;
+    uint count = wasm_list_files(base_dir, ext);
+    uint first = disp_new ? 1 : 0;          // Entry 0 is "New file"
+    uint total = count + first;
+    if (!total)
+    {
+        wasm_message(title, "No files yet. To import one:", "Backup link, top left");
+        return MRET_EXIT;
+    }
+
+    uint line = 0;
+    uint top = 0;
+    char name[WASM_NAME_LEN];
+    while (true)
+    {
+        lcd_writeClr(t24);
+        lcd_writeClr(t20);
+        lcd_clear_buf();
+        lcd_putsR(t20, title);
+        for (uint i = top; i < total && i < top + WASM_VISIBLE; i++)
+        {
+            t24->inv = i == line;
+            lcd_printAt(t24, i - top + 1, "%u. %s", i - top + 1,
+                        i < first ? "New file..." : wasm_files[i - first]);
+        }
+        t24->inv = 0;
+        lcd_refresh();
+
+        int key = wasm_wait_key();
+        uint wanted = ~0U;
+        switch (key)
+        {
+        case KEY_UP:
+            if (line > 0)
+                line--;
+            break;
+        case KEY_DOWN:
+            if (line + 1 < total)
+                line++;
+            break;
+        case KEY_ENTER:
+            wanted = line;
+            break;
+        case KEY_EXIT:
+        case -1:
+            return MRET_EXIT;
+        default:
+        {
+            // Digit keys select a visible entry (key codes are not ordered)
+            static const int digit[WASM_VISIBLE] = { KEY_1, KEY_2, KEY_3,
+                                                     KEY_4, KEY_5, KEY_6,
+                                                     KEY_7 };
+            for (uint d = 0; d < WASM_VISIBLE; d++)
+            {
+                if (digit[d] == key && top + d < total)
+                    wanted = top + d;
+            }
+            break;
+        }
+        }
+        if (line < top)
+            top = line;
+        else if (line >= top + WASM_VISIBLE)
+            top = line - WASM_VISIBLE + 1;
+        if (wanted == ~0U)
+            continue;
+
+        if (wanted < first)
+        {
+            if (!wasm_ask_name(title, ext, name, sizeof(name)))
+                continue;
+        }
+        else
+        {
+            snprintf(name, sizeof(name), "%s", wasm_files[wanted - first]);
+        }
+
+        char path[2 * WASM_NAME_LEN];
+        snprintf(path, sizeof(path), "%s/%s", base_dir, name);
+        struct stat st;
+        if (disp_new && overwrite_check && stat(path, &st) == 0 &&
+            !wasm_confirm(title, "Overwrite file", name))
+            continue;
+
+        // Saving writes the file, loading remembers it as the state file
+        int ret = callback(path, name, data);
+        wasm_files_changed();
+        return ret;
+    }
 }
 
 

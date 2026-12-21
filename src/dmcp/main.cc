@@ -452,6 +452,12 @@ void power_check(bool running, bool showimage)
             // Wakeup in off state or going to sleep
             if (!ST(STAT_SUSPENDED))
             {
+#if WASM
+                // A browser has no battery-backed memory: save on every
+                // switch off, by key or by timer, but not inside a program
+                if (!running)
+                    wasm_save_state();
+#endif // WASM
                 bool lowbat = !program::on_usb && program::low_battery();
                 if (lowbat)
                 {
@@ -734,6 +740,15 @@ void wasm_save_state()
 // ----------------------------------------------------------------------------
 {
     save_system_state_silent();
+    wasm_files_changed();
+}
+
+
+void wasm_files_changed()
+// ----------------------------------------------------------------------------
+//   Tell JavaScript that files in state/ changed and must be persisted
+// ----------------------------------------------------------------------------
+{
     wasm_state_saves = wasm_state_saves + 1;
 }
 

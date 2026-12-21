@@ -84,6 +84,7 @@ bool                  save_system_state_silent();
 #if WASM
 #define WASM_SAVE_KEY   107     // Same value as tests::SAVE_PGM
 void                  wasm_save_state();
+void                  wasm_files_changed();
 uint                  ui_state_saves();
 #endif // WASM
 bool                  load_saved_keymap(cstring name = nullptr);

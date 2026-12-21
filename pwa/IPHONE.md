@@ -79,6 +79,53 @@ Worker `sw.js` (aus `pwa/sw.js.in`):
 In Chrome ist dieser Ablauf mit der Live-Seite getestet; auf dem iPhone läuft
 die App in Safari.
 
+## Ausschalten, Zustände sichern und laden
+
+Ein Browser hat keinen batteriegepufferten Speicher wie der Rechner. Die
+App sichert den Zustand deshalb nach zwei Sekunden ohne Tastendruck, beim
+Verlassen der App und bei jedem Ausschalten in `state/DB50X.48S` (oder der
+zuletzt geladenen bzw. gesicherten Zustandsdatei).
+
+### Ausschalten
+
+Gelbe Umschalttaste, dann **EXIT** (OFF). Statt eines Ausschaltbildes zeigt
+die App „Switched off / State saved“. **EXIT** schaltet wieder ein. Das gilt
+auch für das automatische Abschalten.
+
+### Im Rechner: SETUP → State
+
+SETUP ist gelbe Umschalttaste, dann **0**. Unter **State** arbeiten
+**Load State**, **Save State** und **Merge State** mit den Dateien im
+Speicher der App, ebenso **Load keymap**:
+
+- Die Liste erscheint auf dem Display. Auswahl mit den Pfeiltasten und
+  **ENTER** oder direkt mit **1** bis **7**, Abbruch mit **EXIT**.
+- **Save State** bietet als ersten Eintrag „New file...“. Der Name wird über
+  ein Eingabefeld des Browsers abgefragt, Vorschlag `DB50X-JJJJ-MM-TT`.
+  `.48S` wird ergänzt. Eine vorhandene Datei wird nur nach Bestätigung mit
+  **ENTER** überschrieben.
+- Wie auf dem Rechner wird die gesicherte oder geladene Datei zur aktuellen
+  Zustandsdatei; die Statuszeile zeigt ihren Namen.
+
+### Auf dem Gerät sichern: „Sicherung“
+
+Links oben steht „Sicherung“. Die Seite sichert zuerst den aktuellen Zustand
+und listet dann alle Zustandsdateien der App mit Datum und Größe:
+
+- **Exportieren**: auf dem iPhone über das Teilen-Menü („In Dateien
+  sichern“), am Computer als Download.
+- **Datei importieren …**: eine `.48S`-Datei vom Gerät übernehmen. Laden
+  danach im Rechner mit SETUP → State → Load State.
+- **Löschen**: nur in der App, nach Rückfrage. Die aktuelle Zustandsdatei
+  lässt sich nicht löschen.
+
+Nur exportierte Dateien sind wirklich gesichert. Räumt iOS die Daten der
+Website auf oder wird die App gelöscht, ist der Speicher der App leer.
+
+Teilen und Dateiauswahl brauchen im Browser einen direkten Fingertipp.
+Deshalb liegen Export und Import auf dieser Seite und nicht in den Menüs des
+Rechners.
+
 ## Einmalige Einrichtung
 
 ### Pages-Repository (erledigt)

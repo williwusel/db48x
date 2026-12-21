@@ -41,6 +41,9 @@
 #include "text.h"
 #include "types.h"
 #include "user_interface.h"
+#if WASM
+#include "main.h"               // PROGRAM_NAME for the power-off screen
+#endif // WASM
 
 #include <cstring>
 #include <iostream>
@@ -200,8 +203,29 @@ void draw_power_off_image(int allow_errors)
 //   Draw the power-off screen image
 // ----------------------------------------------------------------------------
 {
+#if WASM
+    // The web app has no OFFIMG pictures: show that it is off and saved
+    static const cstring lines[] =
+    {
+        nullptr, PROGRAM_NAME, nullptr, "Switched off", "State saved",
+        nullptr, nullptr, "Press EXIT to switch on"
+    };
+    lcd_writeClr(t24);
+    lcd_clear_buf();
+    for (uint ln = 0; ln < sizeof(lines) / sizeof(*lines); ln++)
+    {
+        if (lines[ln])
+        {
+            lcd_setLine(t24, ln);
+            t24->x = (LCD_X - lcd_textWidth(t24, lines[ln])) / 2;
+            lcd_puts(t24, lines[ln]);
+        }
+    }
+    lcd_refresh();
+#else // !WASM
     record(dmcp_notyet,
            "draw_power_off_image(%d) not implemented", allow_errors);
+#endif // WASM
 }
 
 

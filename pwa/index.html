@@ -61,6 +61,39 @@
       right: calc(env(safe-area-inset-right) + 10px);
       font-size: 12px; line-height: 24px; color: #888; text-decoration: none;
     }
+    #backup {
+      position: fixed; top: calc(env(safe-area-inset-top) + 4px);
+      left: calc(env(safe-area-inset-left) + 10px);
+      font-size: 12px; line-height: 24px; color: #888; text-decoration: none;
+    }
+    /* Backup panel: export and import state files (*.48S) */
+    #backupPanel {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, .85);
+      display: flex; align-items: center; justify-content: center;
+      -webkit-user-select: text; user-select: text;
+    }
+    #backupPanel[hidden] { display: none; }
+    #backupPanel .box {
+      background: #1c1c1e; color: #ddd; border-radius: 12px;
+      width: min(92vw, 420px); max-height: 80dvh; overflow-y: auto;
+      padding: 16px; box-sizing: border-box; font-size: 15px;
+    }
+    #backupPanel h2 { font-size: 18px; margin: 0 0 8px; }
+    #backupPanel ul { list-style: none; padding: 0; margin: 8px 0; }
+    #backupPanel li {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 0; border-top: 1px solid #333;
+    }
+    #backupPanel li .name { flex: 1; overflow-wrap: anywhere; }
+    #backupPanel li small { display: block; color: #888; }
+    #backupPanel button {
+      font: inherit; color: #fff; background: #3a3a3c; border: 0;
+      border-radius: 8px; padding: 8px 12px;
+    }
+    #backupPanel .row { display: flex; gap: 8px; margin-top: 12px; }
+    #backupPanel .row button { flex: 1; }
+    #backupPanel .hint { color: #999; font-size: 13px; }
+    #backupMsg { color: #8c8; font-size: 13px; min-height: 1em; }
   </style>
 </head>
 <body>
@@ -72,6 +105,24 @@
   <!-- Separate window: leaving this page would stop the calculator before
        its state is saved -->
   <a id="about" href="about.html" target="_blank" rel="noopener">Lizenz &amp; Quellcode</a>
+  <a id="backup" href="#">Sicherung</a>
+  <div id="backupPanel" hidden>
+    <div class="box">
+      <h2>Sicherung</h2>
+      <div class="hint">Gespeicherte Zustände in dieser App. Exportieren legt
+        eine Kopie auf dem Gerät ab (iPhone: „In Dateien sichern“).</div>
+      <ul id="backupList"></ul>
+      <div id="backupMsg"></div>
+      <div class="row">
+        <button id="importBtn">Datei importieren …</button>
+        <button id="backupClose">Schließen</button>
+      </div>
+      <input type="file" id="importFile" accept=".48S,.48s,text/plain" hidden>
+      <p class="hint">Laden oder unter neuem Namen sichern im Rechner:
+        Gelbe Umschalttaste, <b>0</b> (SETUP) → <b>State</b> →
+        <b>Load State</b> bzw. <b>Save State</b>.</p>
+    </div>
+  </div>
 
 <script>
 'use strict';
@@ -187,11 +238,12 @@ canvas_key.addEventListener('pointercancel', release);
 canvas_key.addEventListener('contextmenu', (e) => e.preventDefault());
 
 document.addEventListener('keydown', (e) => {
-  if (e.repeat) return;
+  if (e.repeat || !backupPanel.hidden) return;
   const k = keystroke_map[e.key];
   if (k) { e.preventDefault(); keyQueue.push(k); }
 });
 document.addEventListener('keyup', (e) => {
+  if (!backupPanel.hidden) return;
   if (keystroke_map[e.key]) { e.preventDefault(); keyQueue.push(0); }
 });
 
@@ -303,6 +355,147 @@ function requestSave() {
   dirty = false;
   Module.ui_push_key(SAVE_KEY);
 }
+
+// ---------------------------------------------------------------------------
+// File names for Save State and similar menus, asked by the calculator
+// (sim-window.cpp, wasm_ask_name) through the main thread
+// ---------------------------------------------------------------------------
+self.db50xAskName = (title, program) => {
+  const d = new Date();
+  const two = (n) => String(n).padStart(2, '0');
+  const suggest = program + '-' + d.getFullYear() + '-'
+    + two(d.getMonth() + 1) + '-' + two(d.getDate());
+  return prompt(title + ': Dateiname', suggest);
+};
+
+// ---------------------------------------------------------------------------
+// Backup panel: export state files to the device and import them back.
+// Sharing and file pickers need a direct tap, so this lives in the page and
+// not in the calculator's menus.
+// ---------------------------------------------------------------------------
+const STATE_DIR = '/state';
+const backupPanel = document.getElementById('backupPanel');
+const backupList = document.getElementById('backupList');
+const backupMsg = document.getElementById('backupMsg');
+const importFile = document.getElementById('importFile');
+const isStateFile = (n) => /\.48s$/i.test(n) && !n.startsWith('.');
+
+function currentStateFile() {
+  try {
+    const p = FS.readFile(STATE_DIR + '/.state.setting', { encoding: 'utf8' });
+    return p.split('/').pop();
+  } catch (e) {
+    return '';
+  }
+}
+
+function renderBackupList() {
+  backupList.textContent = '';
+  const current = currentStateFile();
+  const names = FS.readdir(STATE_DIR).filter(isStateFile)
+    .sort((a, b) => a.localeCompare(b));
+  if (!names.length) {
+    const li = document.createElement('li');
+    li.textContent = 'Noch keine gespeicherten Zustände.';
+    backupList.appendChild(li);
+  }
+  for (const name of names) {
+    const st = FS.stat(STATE_DIR + '/' + name);
+    const li = document.createElement('li');
+    const label = document.createElement('span');
+    label.className = 'name';
+    label.textContent = name;
+    const info = document.createElement('small');
+    info.textContent = (name === current ? 'aktueller Zustand · ' : '')
+      + new Date(st.mtime).toLocaleString('de-DE') + ' · '
+      + Math.max(1, Math.round(st.size / 1024)) + ' KB';
+    label.appendChild(info);
+    const exp = document.createElement('button');
+    exp.textContent = 'Exportieren';
+    exp.onclick = () => exportStateFile(name);
+    li.append(label, exp);
+    if (name !== current) {
+      const del = document.createElement('button');
+      del.textContent = 'Löschen';
+      del.onclick = () => {
+        if (!confirm(name + ' in dieser App löschen?')) return;
+        FS.unlink(STATE_DIR + '/' + name);
+        persist();
+        renderBackupList();
+      };
+      li.appendChild(del);
+    }
+    backupList.appendChild(li);
+  }
+}
+
+async function exportStateFile(name) {
+  const data = FS.readFile(STATE_DIR + '/' + name);
+  // .48S files are RPL source text
+  const file = new File([data], name, { type: 'text/plain' });
+  const touch = matchMedia('(pointer: coarse)').matches;
+  if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      backupMsg.textContent = name + ' exportiert.';
+    } catch (e) {
+      if (e.name !== 'AbortError') backupMsg.textContent = 'Export fehlgeschlagen: ' + e.message;
+    }
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  backupMsg.textContent = name + ' heruntergeladen.';
+}
+
+importFile.addEventListener('change', async () => {
+  const f = importFile.files[0];
+  importFile.value = '';
+  if (!f) return;
+  let name = f.name.replace(/[\/\\]/g, '_').replace(/^\.+/, '');
+  if (!isStateFile(name)) name = name.replace(/\.txt$/i, '') + '.48S';
+  const path = STATE_DIR + '/' + name;
+  if (FS.analyzePath(path).exists && !confirm(name + ' ersetzen?')) return;
+  FS.writeFile(path, new Uint8Array(await f.arrayBuffer()));
+  persist();
+  renderBackupList();
+  backupMsg.textContent = name + ' importiert. Laden im Rechner: SETUP → State → Load State.';
+});
+
+function waitForSave(before, ms) {
+  return new Promise((resolve) => {
+    const t0 = performance.now();
+    const check = () => {
+      if (Module.ui_state_saves() !== before || performance.now() - t0 > ms)
+        resolve();
+      else
+        setTimeout(check, 50);
+    };
+    check();
+  });
+}
+
+document.getElementById('backup').addEventListener('click', async (e) => {
+  e.preventDefault();
+  if (!runtimeReady) return;
+  backupMsg.textContent = 'Aktuellen Zustand sichern …';
+  backupPanel.hidden = false;
+  const before = Module.ui_state_saves();
+  requestSave();
+  await waitForSave(before, 3000);
+  backupMsg.textContent = '';
+  renderBackupList();
+});
+document.getElementById('importBtn').addEventListener('click', () => importFile.click());
+document.getElementById('backupClose').addEventListener('click', () => {
+  backupPanel.hidden = true;
+});
 
 // Leaving the app (home button, app switcher, screen lock)
 document.addEventListener('visibilitychange', () => {
