@@ -26,6 +26,8 @@ Erstmals gepusht: Quellcode in den neuen Fork `williwusel/db48x`, Branch
 | `0da0a59b` | wasm: Im ausgeschalteten Zustand nur mit EXIT einschalten   |
 | `88d19b4b` | wasm: Eingabezeile sichern, Zustände im Fenster Sicherung laden |
 | `0c13724b` | wasm: Import unter eigenem Namen, Ladefehler ohne Datenverlust |
+| `cae0d93f` | Changes.md: Arbeitsnotizen zu den Änderungen am Fork        |
+| `c8edf0a4` | pwa: Zustände mit DM42n und Mac teilen beschreiben          |
 
 Alle Commit-Nummern vor dem 21.12. haben sich durch das Bereinigen der
 Historie geändert (Abschnitt 4). In diesem Dokument und in `pwa/IPHONE.md`
@@ -325,6 +327,30 @@ unverändert (`5d5a638a`).
   `DB50X.48S` unverändert; nach einer fehlerhaften Datei ist der vorherige
   Stack zurück.
 - Auf dem iPhone bestätigt: Mit `v0.10.0-22-g0c13724b` funktioniert es.
+
+
+
+## 8. Dokumentation und Simulator
+
+- `Changes.md` erstmals committet (`cae0d93f`) und in den Fork gepusht.
+  Vorher geprüft: Die t-online-Adresse steht nicht darin.
+- `pwa/IPHONE.md`: neuer Abschnitt „Zustände mit DM42n und Mac teilen“
+  (`c8edf0a4`, in den Fork gepusht). Inhalt: Die Zustandsdatei ist auf
+  Web-App, DM42n und Mac-Simulator gleich. Sie enthält Variablen samt
+  Unterverzeichnissen, Stack, Einstellungen und aktuelles Verzeichnis, aber
+  weder die Eingabezeile noch die Tastenbelegung. Dazu eine Tabelle, wo die
+  Dateien liegen und wie man sie lädt, und Hinweise zu Version, Speicher
+  (Web-App und Simulator je 100 KB), Load State gegenüber Merge State und
+  DB48X- gegenüber DB50X-Variante.
+- Mac-Simulator komplett neu gebaut (Makefile `sim/db48x-sim-release.mak`
+  und Objektdateien gelöscht). Vorher meldete `Version` noch
+  „0.10.0-21-88d1Z“, weil die Nummer nur beim Erzeugen des Makefiles
+  eingetragen wird. Jetzt: „0.10.0-24-c8ed“. Inhaltlich war der Simulator
+  schon aktuell; die Änderungen für die Web-App betreffen ihn nicht.
+- Die Web-App bleibt bei `v0.10.0-22-g0c13724b`, seitdem hat sich nur
+  Dokumentation geändert.
+- Geklärt: Das Tools-Menü (⚙️) wählt sein Menü nach dem Objekt in Ebene 1.
+  Liegt dort ein Vektor, erscheint das Vektormenü. Das ist so gewollt.
 
 
 ## Offen
