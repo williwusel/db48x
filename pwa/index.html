@@ -437,8 +437,8 @@ function renderBackupList() {
   }
 }
 
-function loadStateFile(name) {
-  if (!confirm(name + ' in den Rechner laden?\n\n'
+function loadStateFile(name, confirmed) {
+  if (!confirmed && !confirm(name + ' in den Rechner laden?\n\n'
                + 'Der aktuelle Zustand wird vorher gesichert.')) return;
   FS.writeFile(STATE_DIR + '/.load', name);
   backupPanel.hidden = true;
@@ -474,15 +474,39 @@ importFile.addEventListener('change', async () => {
   const f = importFile.files[0];
   importFile.value = '';
   if (!f) return;
-  let name = f.name.replace(/[\/\\]/g, '_').replace(/^\.+/, '');
-  if (!isStateFile(name)) name = name.replace(/\.txt$/i, '') + '.48S';
+  let name = stateFileName(f.name);
+  // The calculator saves its running state into the current file when it
+  // switches off or the app is left: an import must not take its place.
+  if (name.toLowerCase() === currentStateFile().toLowerCase()) {
+    const d = new Date();
+    const two = (n) => String(n).padStart(2, '0');
+    const suggest = name.replace(/\.48s$/i, '') + '-' + d.getFullYear() + '-'
+      + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '.48S';
+    const answer = prompt(name + ' ist der Name des aktuellen Zustands.\n'
+                          + 'Unter welchem Namen importieren?', suggest);
+    if (!answer) return;
+    name = stateFileName(answer);
+    if (name.toLowerCase() === currentStateFile().toLowerCase()) {
+      backupMsg.textContent = 'Bitte einen anderen Namen wählen.';
+      return;
+    }
+  }
   const path = STATE_DIR + '/' + name;
   if (FS.analyzePath(path).exists && !confirm(name + ' ersetzen?')) return;
   FS.writeFile(path, new Uint8Array(await f.arrayBuffer()));
   persist();
   renderBackupList();
   backupMsg.textContent = name + ' importiert.';
+  if (confirm(name + ' importiert. Jetzt in den Rechner laden?\n\n'
+              + 'Der aktuelle Zustand wird vorher gesichert.'))
+    loadStateFile(name, true);
 });
+
+function stateFileName(name) {
+  name = name.trim().replace(/[\/\\]/g, '_').replace(/^\.+/, '');
+  if (!isStateFile(name)) name = name.replace(/\.txt$/i, '') + '.48S';
+  return name;
+}
 
 function waitForSave(before, ms) {
   return new Promise((resolve) => {

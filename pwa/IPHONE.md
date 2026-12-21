@@ -115,11 +115,17 @@ und listet dann alle Zustandsdateien der App mit Datum und Größe:
 
 - **Laden**: die Datei in den Rechner laden, nach Rückfrage. Der aktuelle
   Zustand wird vorher in seine Datei gesichert, geht also nicht verloren.
-  Die geladene Datei wird zur aktuellen Zustandsdatei.
+  Die geladene Datei wird zur aktuellen Zustandsdatei. Lässt sie sich
+  nicht laden, zeigt der Rechner den Fehler; nach einem Tastendruck ist der
+  vorherige Zustand wieder da.
 - **Exportieren**: auf dem iPhone über das Teilen-Menü („In Dateien
   sichern“), am Computer als Download.
-- **Datei importieren …**: eine `.48S`-Datei vom Gerät übernehmen. Danach
-  mit **Laden** in den Rechner holen.
+- **Datei importieren …**: eine `.48S`-Datei vom Gerät übernehmen, etwa aus
+  der offiziellen DB50X-App. Danach fragt die Seite, ob sie gleich geladen
+  werden soll. Hat die Datei den Namen des aktuellen Zustands (meist
+  `DB50X.48S`), fragt die Seite nach einem anderen Namen. Sonst würde der
+  Rechner sie beim nächsten Ausschalten mit seinem eigenen Zustand
+  überschreiben.
 - **Löschen**: nur in der App, nach Rückfrage. Die aktuelle Zustandsdatei
   lässt sich nicht löschen.
 

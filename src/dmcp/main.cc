@@ -835,8 +835,21 @@ void wasm_load_request()
     char path[sizeof(name) + 8];
     snprintf(path, sizeof(path), "state/%s", name);
     wasm_save_state();
-    wasm_load_state_file(path);
-    wasm_save_state();
+
+    // A file that fails to load leaves the calculator cleared: go back to
+    // the state just saved, and never save the cleared state over it
+    char previous[256];
+    snprintf(previous, sizeof(previous), "%s", get_reset_state_file());
+    bool ok = wasm_load_state_file(path);
+    if (!ok)
+    {
+        record(main, "Loading [%s] failed, restoring [%s]", path, previous);
+        ok = *previous && wasm_load_state_file(previous);
+        if (ok)
+            rt.clear_error();
+    }
+    if (ok)
+        wasm_save_state();
 }
 
 
