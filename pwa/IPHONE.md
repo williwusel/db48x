@@ -136,6 +136,52 @@ Teilen und Dateiauswahl brauchen im Browser einen direkten Fingertipp.
 Deshalb liegen Export und Import auf dieser Seite und nicht in den Menüs des
 Rechners.
 
+### Zustände mit DM42n und Mac teilen
+
+Web-App, DB50X auf dem DM42n und der Simulator auf dem Mac verwenden
+dasselbe Dateiformat, weil sie aus demselben Quellcode gebaut sind. Eine
+`.48S`-Datei ist reiner RPL-Text, den der Rechner beim Laden wie
+eingetippt ausführt. So lässt sich auch ein umfangreiches Setup zwischen
+den Geräten austauschen.
+
+Die Zustandsdatei enthält:
+
+- alle Variablen, auch Unterverzeichnisse mit ihrem Inhalt, Programme und
+  Gleichungen
+- alle Stack-Elemente in der richtigen Reihenfolge
+- die Einstellungen (Anzeigeformat, Winkelmodus, Dezimalstellen …)
+- das Verzeichnis, in dem man gerade war
+
+Nicht enthalten sind die Eingabezeile (die Web-App sichert sie getrennt,
+nur für sich selbst) und die Tastenbelegung (eigene Dateien).
+
+So kommt die Datei von einem Gerät zum anderen:
+
+| Gerät   | Ort der Dateien                                                         | Laden                          |
+| ------- | ----------------------------------------------------------------------- | ------------------------------ |
+| DM42n   | Ordner `STATE` auf dem USB-Laufwerk (SETUP → State → Activate USB Disk) | SETUP → State → Load State     |
+| Mac     | `~/Library/Application Support/DB48X/DB48X/state`                       | SETUP → State → Load State     |
+| Web-App | „Sicherung“ → „Datei importieren …“ bzw. „Exportieren“                  | „Laden“ im Fenster „Sicherung“ |
+
+Worauf man achten sollte:
+
+- **Gleiche Version:** Am sichersten haben alle Geräte dieselbe Version
+  (hier v0.10.0). Eine Datei aus einer neueren Version kann Befehle oder
+  Einstellungen enthalten, die eine ältere nicht kennt. In der Web-App
+  bleibt dann wenigstens der vorherige Zustand erhalten.
+- **Speicher:** Web-App und Mac-Simulator haben je 100 KB Arbeitsspeicher,
+  beim DM42n hängt es vom freien Speicher des Geräts ab. Ein sehr großes
+  Setup kann auf einem Gerät passen und auf einem anderen nicht.
+- **Laden ersetzt alles:** Load State ersetzt den gesamten Zustand. Um nur
+  Variablen hinzuzufügen, gibt es SETUP → State → Merge State (auf allen
+  drei Geräten, in der Web-App nicht im Fenster „Sicherung“).
+- **Variante:** Der Mac-Simulator aus `make sim` ist die DB48X-Variante,
+  auf dem DM42n und in der Web-App läuft DB50X. Das Dateiformat ist bei
+  beiden gleich.
+
+Am besten zuerst mit einem kleinen Setup ausprobieren: auf einem Gerät
+sichern, auf dem anderen laden und vergleichen.
+
 ## Einmalige Einrichtung
 
 ### Pages-Repository (erledigt)
