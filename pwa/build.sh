@@ -87,11 +87,12 @@ CFG
     # - an optimization level for the link step: without one, emcc links at
     #   -O0 and skips wasm-opt, and the unoptimized ASYNCIFY code is huge;
     # - only the help files this model reads (help/ also holds the other
-    #   model's help, PNG files the calculator cannot display, .DS_Store).
+    #   model's help, PNG files the calculator cannot display, .DS_Store);
+    # - library/, which the entries of config/library.csv (Lib menu) load.
     local wasm_ldflags="-pthread -fexceptions -sMODULARIZE=0 -sRESERVED_FUNCTION_POINTERS=20 -sPTHREAD_POOL_SIZE=4 --bind $WASM_LINK_OPT"
     wasm_ldflags+=' --embed-file $(TOP)config'
     local f
-    for f in "help/$NAME.md" "help/$NAME.idx" help/shifts.bmp help/img; do
+    for f in "help/$NAME.md" "help/$NAME.idx" help/shifts.bmp help/img library; do
         wasm_ldflags+=" --embed-file \$(TOP)$f@$f"
     done
     wasm_ldflags+=" --exclude-file '*.DS_Store' -sASYNCIFY -lidbfs.js"

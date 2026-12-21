@@ -357,6 +357,27 @@ unverändert (`5d5a638a`).
   Liegt dort ein Vektor, erscheint das Vektormenü. Das ist so gewollt.
 
 
+
+## 9. Web-App: Lib-Menü meldete „Invalid library“
+
+- Beobachtet: Jeder Eintrag im Lib-Menü (z. B. Demo) meldete in der Web-App
+  „Invalid library“.
+- Ursache: Die Einträge in `config/library.csv` laden ihre Programme aus
+  dem Ordner `library/` (z. B. `=/library/Demo/CountPrimes.48s`). In die
+  Web-App wurden nur `config/` und die Hilfe eingebettet, `library/` fehlte.
+  Das war schon im ursprünglichen Build so, nicht erst seit dem
+  Verkleinern. Mac-Simulator und DM42n sind nicht betroffen, dort liegt der
+  Ordner im Datenverzeichnis bzw. auf dem Rechner.
+- Behoben in `pwa/build.sh`: `library/` wird mit eingebettet (488 Dateien,
+  0,6 MB, `.DS_Store` ausgenommen). Alle 441 Verweise in
+  `config/library.csv` zeigen auf vorhandene Dateien.
+- `db50x.wasm` wächst von 8,6 auf 9,2 MB, komprimiert von 2,1 auf 2,2 MB.
+- `pwa/IPHONE.md`: Abschnitt „Deutsche Hilfe“ um die eingebetteten Ordner
+  ergänzt.
+- Getestet in Chrome (lokal): Lib → Demo → Mathematics öffnet sich,
+  CountPrimes mit 100 liefert 25.
+
+
 ## Offen
 
 - Optional: Alte Commits mit der t-online-Adresse sind auf GitHub noch eine

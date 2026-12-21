@@ -305,9 +305,12 @@ werden beim Build in `db50x.wasm` eingebettet.
   auf Englisch. Ein `git pull`, der `doc/` ändert, hätte die deutsche Hilfe
   sonst unbemerkt ersetzt.
 - Der normale `make`-Weg baut weiterhin die englische Hilfe.
-- In `db50x.wasm` eingebettet werden nur `help/db50x.md`, `help/db50x.idx`,
-  `help/shifts.bmp` und `help/img/`, nicht die Hilfe des DB48X und keine
-  PNG-Dateien, die der Rechner nicht anzeigen kann.
+- In `db50x.wasm` eingebettet werden von der Hilfe nur `help/db50x.md`,
+  `help/db50x.idx`, `help/shifts.bmp` und `help/img/`, nicht die Hilfe des
+  DB48X und keine PNG-Dateien, die der Rechner nicht anzeigen kann.
+- Außerdem eingebettet sind `config/` und `library/` (0,6 MB). Aus
+  `library/` laden die Einträge des Lib-Menüs (`config/library.csv`) ihre
+  Programme; ohne den Ordner meldete jeder Eintrag „Invalid library“.
 
 Grenze für Überschriften: Der Rechner liest den Index zeilenweise in einen
 Puffer von 80 Byte (`byte ref[80]` in `src/user_interface.cc`). Eine
