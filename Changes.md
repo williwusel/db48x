@@ -347,6 +347,10 @@ unverändert (`5d5a638a`).
   „0.10.0-21-88d1Z“, weil die Nummer nur beim Erzeugen des Makefiles
   eingetragen wird. Jetzt: „0.10.0-24-c8ed“. Inhaltlich war der Simulator
   schon aktuell; die Änderungen für die Web-App betreffen ihn nicht.
+- Nach dem Commit von `Changes.md` (`1e746720`) noch einmal komplett neu
+  gebaut: `Version` meldet „0.10.0-25-1e74“. Jeder weitere Commit, auch
+  dieser Eintrag, lässt die angezeigte Nummer wieder um einen Commit
+  zurückfallen; der Code bleibt derselbe.
 - Die Web-App bleibt bei `v0.10.0-22-g0c13724b`, seitdem hat sich nur
   Dokumentation geändert.
 - Geklärt: Das Tools-Menü (⚙️) wählt sein Menü nach dem Objekt in Ebene 1.
