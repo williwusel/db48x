@@ -90,7 +90,8 @@ zuletzt geladenen bzw. gesicherten Zustandsdatei).
 
 Gelbe Umschalttaste, dann **EXIT** (OFF). Statt eines Ausschaltbildes zeigt
 die App „Switched off / State saved“. **EXIT** schaltet wieder ein. Das gilt
-auch für das automatische Abschalten.
+auch für das automatische Abschalten. Gesichert wird auch, was gerade in
+der Eingabezeile steht; nach dem Neuladen der App ist es wieder da.
 
 ### Im Rechner: SETUP → State
 
@@ -112,10 +113,13 @@ Speicher der App, ebenso **Load keymap**:
 Links oben steht „Sicherung“. Die Seite sichert zuerst den aktuellen Zustand
 und listet dann alle Zustandsdateien der App mit Datum und Größe:
 
+- **Laden**: die Datei in den Rechner laden, nach Rückfrage. Der aktuelle
+  Zustand wird vorher in seine Datei gesichert, geht also nicht verloren.
+  Die geladene Datei wird zur aktuellen Zustandsdatei.
 - **Exportieren**: auf dem iPhone über das Teilen-Menü („In Dateien
   sichern“), am Computer als Download.
-- **Datei importieren …**: eine `.48S`-Datei vom Gerät übernehmen. Laden
-  danach im Rechner mit SETUP → State → Load State.
+- **Datei importieren …**: eine `.48S`-Datei vom Gerät übernehmen. Danach
+  mit **Laden** in den Rechner holen.
 - **Löschen**: nur in der App, nach Rückfrage. Die aktuelle Zustandsdatei
   lässt sich nicht löschen.
 

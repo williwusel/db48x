@@ -118,9 +118,9 @@
         <button id="backupClose">Schließen</button>
       </div>
       <input type="file" id="importFile" accept=".48S,.48s,text/plain" hidden>
-      <p class="hint">Laden oder unter neuem Namen sichern im Rechner:
+      <p class="hint">Unter neuem Namen sichern im Rechner:
         Gelbe Umschalttaste, <b>0</b> (SETUP) → <b>State</b> →
-        <b>Load State</b> bzw. <b>Save State</b>.</p>
+        <b>Save State</b>.</p>
     </div>
   </div>
 
@@ -334,6 +334,7 @@ function drawLCD(ptr) {
 // and we then flush the directory to IndexedDB.
 // ---------------------------------------------------------------------------
 const SAVE_KEY = 107;            // WASM_SAVE_KEY / tests::SAVE_PGM
+const LOAD_KEY = 109;            // WASM_LOAD_KEY: load the file in state/.load
 const AUTOSAVE_IDLE_MS = 2000;   // save this long after the last key
 let runtimeReady = false;
 let lastKeyTime = 0;
@@ -413,7 +414,14 @@ function renderBackupList() {
     const exp = document.createElement('button');
     exp.textContent = 'Exportieren';
     exp.onclick = () => exportStateFile(name);
-    li.append(label, exp);
+    li.append(label);
+    if (name !== current) {
+      const load = document.createElement('button');
+      load.textContent = 'Laden';
+      load.onclick = () => loadStateFile(name);
+      li.appendChild(load);
+    }
+    li.appendChild(exp);
     if (name !== current) {
       const del = document.createElement('button');
       del.textContent = 'Löschen';
@@ -427,6 +435,14 @@ function renderBackupList() {
     }
     backupList.appendChild(li);
   }
+}
+
+function loadStateFile(name) {
+  if (!confirm(name + ' in den Rechner laden?\n\n'
+               + 'Der aktuelle Zustand wird vorher gesichert.')) return;
+  FS.writeFile(STATE_DIR + '/.load', name);
+  backupPanel.hidden = true;
+  Module.ui_push_key(LOAD_KEY);
 }
 
 async function exportStateFile(name) {
@@ -465,7 +481,7 @@ importFile.addEventListener('change', async () => {
   FS.writeFile(path, new Uint8Array(await f.arrayBuffer()));
   persist();
   renderBackupList();
-  backupMsg.textContent = name + ' importiert. Laden im Rechner: SETUP → State → Load State.';
+  backupMsg.textContent = name + ' importiert.';
 });
 
 function waitForSave(before, ms) {

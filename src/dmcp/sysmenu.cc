@@ -51,6 +51,7 @@
 // --- I/O Operation Modes ---
 #define STATE_IO_INTERACTIVE ((void *) 1)
 #define STATE_IO_SILENT      ((void *) 2)
+#define STATE_IO_REPLACE     ((void *) 3)     // Load, already confirmed
 
 
 
@@ -366,12 +367,13 @@ static int state_load_callback(cstring path, cstring name, void *data)
 // ----------------------------------------------------------------------------
 {
     bool is_silent = (data == STATE_IO_SILENT);
-    bool is_merge = (data != NULL);
+    bool is_merge = (data != NULL && data != STATE_IO_REPLACE);
 
     if (!is_merge)
     {
         // Check before erasing state
-        if (!danger_will_robinson("Loading DB48X state",
+        if (data != STATE_IO_REPLACE &&
+            !danger_will_robinson("Loading DB48X state",
 
                                   "You are about to erase the current",
                                   "calculator state to replace it with",
@@ -632,6 +634,18 @@ bool load_state_file(cstring path)
 {
     return !ui_wrap_io(state_load_callback, path, STATE_IO_INTERACTIVE, false);
 }
+
+
+#if WASM
+bool wasm_load_state_file(cstring path)
+// ----------------------------------------------------------------------------
+//   Replace the state with a file, confirmed by the web page
+// ----------------------------------------------------------------------------
+{
+    return ui_wrap_io(state_load_callback, path, STATE_IO_REPLACE, false)
+        == MRET_EXIT;
+}
+#endif // WASM
 
 
 bool load_state_file_silent(cstring path)

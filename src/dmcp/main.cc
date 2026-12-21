@@ -54,6 +54,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#if WASM
+#  include <strings.h>
+#endif // WASM
 
 using std::max;
 using std::min;
@@ -413,6 +416,9 @@ void program_init()
     // Check if we have a state file to load
     load_system_state();
     load_saved_keymap();
+#if WASM
+    wasm_load_editor();
+#endif // WASM
 
     // Enable wakeup each minute (for clock update)
     SET_ST(STAT_CLK_WKUP_ENABLE);
@@ -618,6 +624,12 @@ extern "C" void program_main()
                 wasm_save_state();
                 continue;
             }
+            if (key == WASM_LOAD_KEY)
+            {
+                wasm_load_request();
+                redraw_lcd(true);
+                continue;
+            }
 #endif // WASM
 
 #if !WASM
@@ -734,13 +746,97 @@ bool            no_beep               = false;
 
 static volatile uint wasm_state_saves = 0;
 
+static const char wasm_editor_file[] = "state/.editor";
+
+
+static void wasm_save_editor()
+// ----------------------------------------------------------------------------
+//   Save the command line, which the state file does not contain
+// ----------------------------------------------------------------------------
+//   On the calculator, the command line survives in battery-backed memory.
+//   In a browser, it would be lost when the page is closed or reloaded.
+{
+    size_t len = rt.editing();
+    if (!len)
+    {
+        remove(wasm_editor_file);
+        return;
+    }
+    if (FILE *f = fopen(wasm_editor_file, "wb"))
+    {
+        fwrite(rt.editor(), 1, len, f);
+        fclose(f);
+    }
+}
+
+
+void wasm_load_editor()
+// ----------------------------------------------------------------------------
+//   Restore the command line saved by wasm_save_editor
+// ----------------------------------------------------------------------------
+{
+    FILE *f = fopen(wasm_editor_file, "rb");
+    if (!f)
+        return;
+    byte  *buf = nullptr;
+    size_t len = 0;
+    if (fseek(f, 0, SEEK_END) == 0)
+    {
+        long size = ftell(f);
+        if (size > 0 && fseek(f, 0, SEEK_SET) == 0)
+        {
+            buf = (byte *) malloc(size);
+            if (buf)
+                len = fread(buf, 1, size, f);
+        }
+    }
+    fclose(f);
+    if (buf && len && rt.edit(buf, len) == len)
+        ui.cursor_position(len);
+    free(buf);
+}
+
+
 void wasm_save_state()
 // ----------------------------------------------------------------------------
 //   Save the state file on the RPL thread and tell JavaScript to persist it
 // ----------------------------------------------------------------------------
 {
     save_system_state_silent();
+    wasm_save_editor();
     wasm_files_changed();
+}
+
+
+void wasm_load_request()
+// ----------------------------------------------------------------------------
+//   Load the state file the web page named in state/.load
+// ----------------------------------------------------------------------------
+//   The current state is saved first, so that nothing gets lost.
+{
+    static const char request[] = "state/.load";
+    char name[128] = { 0 };
+    if (FILE *f = fopen(request, "rb"))
+    {
+        size_t len = fread(name, 1, sizeof(name) - 1, f);
+        name[len] = 0;
+        fclose(f);
+    }
+    remove(request);
+
+    size_t len = strlen(name);
+    if (!len || strchr(name, '/') || strchr(name, '\\') || name[0] == '.' ||
+        len < 4 || strcasecmp(name + len - 4, ".48S") != 0)
+    {
+        record(main, "Invalid load request [%s]", name);
+        return;
+    }
+
+    char path[sizeof(name) + 8];
+    snprintf(path, sizeof(path), "state/%s", name);
+    wasm_save_state();
+    wasm_load_state_file(path);
+    wasm_save_state();
 }
 
 

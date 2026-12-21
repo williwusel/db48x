@@ -83,7 +83,11 @@ bool                  save_system_state();
 bool                  save_system_state_silent();
 #if WASM
 #define WASM_SAVE_KEY   107     // Same value as tests::SAVE_PGM
+#define WASM_LOAD_KEY   109     // Load the file named in state/.load
+bool                  wasm_load_state_file(cstring path);
+void                  wasm_load_request();
 void                  wasm_save_state();
+void                  wasm_load_editor();
 void                  wasm_files_changed();
 uint                  ui_state_saves();
 #endif // WASM
