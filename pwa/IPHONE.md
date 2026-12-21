@@ -71,7 +71,7 @@ Worker `sw.js` (aus `pwa/sw.js.in`):
   Service Worker, und er fügt die beiden Header hinzu.
 - Damit ist die Seite isoliert, und der Rechner startet. Beim Start steht
   unten für drei Sekunden die Build-Version, zum Beispiel
-  `Build v0.10.0-6-g82a75e2a-pwa-20261103-1230`.
+  `Build v0.10.0-6-g51651dbf-pwa-20261103-1230`.
 - Der Zustand liegt im Verzeichnis `state/`, das in IndexedDB gespeichert
   wird. Die Meldung `No such file or directory opening state/DB50X.48S` beim
   allerersten Start ist normal.
@@ -213,7 +213,7 @@ höchstens 79 Byte lang sein. Umlaute zählen doppelt. Ist sie länger, findet
 die Hilfe diesen Abschnitt nicht. `tools/build-help-de.sh` warnt dann mit
 `Warning: some help header in help/db50x.idx exceeds 80 bytes`. Deshalb
 wurde in `doc-de/5-ReleaseNotes.md` „Android-Korrekturen“ zu „Android-Fixes“
-gekürzt (Commit `b21b452e`).
+gekürzt (Commit `ce9bee89`).
 
 Prüfen, ob die deutsche Hilfe in der App steckt und der Index stimmt:
 
@@ -413,15 +413,15 @@ pwa/build.sh publish
 
 ## Chronik der Einrichtung (3. November 2026)
 
-- `2d71948e` (vorher vorhanden): deutsche Hilfe in `doc-de/` und
+- `7eb0f2e3` (vorher vorhanden): deutsche Hilfe in `doc-de/` und
   `tools/build-help-de.sh`.
-- Pages-Repository `db50x-pwa` angelegt. Erster Build `v0.10.0-3-g2d71948e`,
+- Pages-Repository `db50x-pwa` angelegt. Erster Build `v0.10.0-3-g7eb0f2e3`,
   geprüft: deutsche Hilfe eingebettet, alle 5932 Index-Einträge korrekt.
-- `8cedb447`: `pwa/build.sh` erzeugt die deutsche Hilfe bei jedem Build.
-- `b21b452e`: zu lange Überschrift in `doc-de/5-ReleaseNotes.md` gekürzt.
-- Pages-Repository: Build `v0.10.0-5-gb21b452e` von Hand gepusht. Repository
+- `868e6f6a`: `pwa/build.sh` erzeugt die deutsche Hilfe bei jedem Build.
+- `ce9bee89`: zu lange Überschrift in `doc-de/5-ReleaseNotes.md` gekürzt.
+- Pages-Repository: Build `v0.10.0-5-gce9bee89` von Hand gepusht. Repository
   öffentlich gemacht, Pages eingeschaltet. Die App läuft auf dem iPhone.
-- `82a75e2a`: `pwa/build.sh publish` und der lokale Hook, damals noch mit
+- `51651dbf`: `pwa/build.sh publish` und der lokale Hook, damals noch mit
   `git pull` und `git push`. Der erste automatische Lauf scheiterte mit
   „Repository not found / Authentication failed“: Der Hintergrundprozess hat
   keine GitHub-Zugangsdaten, und das Repository war zu dem Zeitpunkt noch
