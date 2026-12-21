@@ -169,9 +169,12 @@ Worauf man achten sollte:
   (hier v0.10.0). Eine Datei aus einer neueren Version kann Befehle oder
   Einstellungen enthalten, die eine ältere nicht kennt. In der Web-App
   bleibt dann wenigstens der vorherige Zustand erhalten.
-- **Speicher:** Web-App und Mac-Simulator haben je 100 KB Arbeitsspeicher,
-  beim DM42n hängt es vom freien Speicher des Geräts ab. Ein sehr großes
-  Setup kann auf einem Gerät passen und auf einem anderen nicht.
+- **Speicher:** Web-App und Mac-Simulator haben je 2 MB Arbeitsspeicher
+  (bis Dezember 2026 waren es 100 KB). Beim DM42n hängt es vom freien
+  Speicher des Geräts ab, dort zeigt ihn der Befehl `AvailableMemory`. Ein
+  Setup, das Web-App oder Mac ausnutzt, passt deshalb nicht unbedingt auf
+  den DM42n. Den Simulator kann man mit `-m <KB>` auch mit einer anderen
+  Größe starten, z. B. `-m 100` wie früher.
 - **Laden ersetzt alles:** Load State ersetzt den gesamten Zustand. Um nur
   Variablen hinzuzufügen, gibt es SETUP → State → Merge State (auf allen
   drei Geräten, in der Web-App nicht im Fenster „Sicherung“).

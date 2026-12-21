@@ -378,6 +378,26 @@ unverändert (`5d5a638a`).
   CountPrimes mit 100 liefert 25.
 
 
+
+## 10. Mehr Speicher für Web-App und Mac-Simulator
+
+- Vorher: Web-App und Mac-Simulator (DB48X-Variante) gaben dem Rechner je
+  100 KB Arbeitsspeicher.
+- Jetzt je 2 MB: `memory_size = 2048` in `src/dmcp/main.cc` (nur Web-App)
+  und `MEMORY=2048` in `sim/db48x.pro`. `sim/db50x.pro` (DM32-Simulator)
+  nimmt den geerbten Wert mit `DEFINES-=` heraus und musste deshalb
+  mitgeändert werden; dort bleiben es 500 KB.
+- Die Web-App hat insgesamt 16 MB, davon belegen Programm, Hilfe und
+  Bibliothek einen Teil. 2 MB Rechnerspeicher passen ohne weitere
+  Einstellung.
+- Mac-Simulator weiter mit anderer Größe startbar: `-m <KB>`.
+- Hinweis in `pwa/IPHONE.md`: Ein Setup, das die 2 MB ausnutzt, passt nicht
+  unbedingt auf den DM42n (dort `AvailableMemory` prüfen).
+- Getestet: `AvailableMemory` im Simulator 2 096 172 Byte, in der Web-App
+  2 095 943 Byte. In der Web-App eine Liste mit 50 000 Zahlen erzeugt.
+- Mac-Simulator komplett neu gebaut. Testsuite: 8445 Tests, 0 Fehlschläge.
+
+
 ## Offen
 
 - Optional: Alte Commits mit der t-online-Adresse sind auf GitHub noch eine

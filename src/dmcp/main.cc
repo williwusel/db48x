@@ -739,7 +739,7 @@ extern "C" void program_main()
 
 
 #if WASM
-uint            memory_size           = 100;
+uint            memory_size           = 2048;  // KB, as the Qt simulator
 bool            noisy_tests           = false;
 bool            no_beep               = false;
 // test_command and tests::running are defined in tests.cc (same as Qt sim).
