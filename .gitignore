@@ -56,3 +56,5 @@
 /android
 .gradle/
 .npp-md-preview.html
+/help/left-shift.png
+/sim/help/img.qrc

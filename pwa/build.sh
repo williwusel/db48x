@@ -12,7 +12,7 @@
 # The Pages repository is a separate clone holding only the built files,
 # by default ../db50x-pwa next to this repository (PAGES_REPO=... to change).
 # It keeps no history: each publish replaces the previous build, so that the
-# repository does not grow with every 17 MB WebAssembly file.
+# repository does not grow with every 9 MB WebAssembly file.
 #
 # LGPL-3.0: the web app carries the license texts and a page (about.html)
 # naming the exact source commit, which must be public in SOURCE_REPO for as
@@ -30,6 +30,8 @@ NAME="${NAME:-db50x}"
 COLOR="${COLOR-color}"
 # Language of the built-in help: de (doc-de/) or en (doc/)
 HELP_LANG="${HELP_LANG:-de}"
+# Optimization of the WebAssembly link step (wasm-opt)
+WASM_LINK_OPT="${WASM_LINK_OPT:--O2}"
 DIST="$PWA/dist"
 PAGES_REPO="${PAGES_REPO:-$TOP/../db50x-pwa}"
 # Public repository holding the source of the published web app
@@ -80,9 +82,19 @@ build() {
 #define HAVE_SIGSTKSZ 1
 #define HAVE_STRSIGNAL 1
 CFG
-    # Same link flags as recorder/make-it-quick/config.wasm.mk, plus IDBFS
-    # (IndexedDB file system) so that the state/ directory can persist.
-    local wasm_ldflags='-pthread -fexceptions -sMODULARIZE=0 -sRESERVED_FUNCTION_POINTERS=20 -sPTHREAD_POOL_SIZE=4 --bind --embed-file $(TOP)config --embed-file $(TOP)help -sASYNCIFY -lidbfs.js'
+    # Same link flags as recorder/make-it-quick/config.wasm.mk, plus:
+    # - IDBFS (IndexedDB file system) so that the state/ directory persists;
+    # - an optimization level for the link step: without one, emcc links at
+    #   -O0 and skips wasm-opt, and the unoptimized ASYNCIFY code is huge;
+    # - only the help files this model reads (help/ also holds the other
+    #   model's help, PNG files the calculator cannot display, .DS_Store).
+    local wasm_ldflags="-pthread -fexceptions -sMODULARIZE=0 -sRESERVED_FUNCTION_POINTERS=20 -sPTHREAD_POOL_SIZE=4 --bind $WASM_LINK_OPT"
+    wasm_ldflags+=' --embed-file $(TOP)config'
+    local f
+    for f in "help/$NAME.md" "help/$NAME.idx" help/shifts.bmp help/img; do
+        wasm_ldflags+=" --embed-file \$(TOP)$f@$f"
+    done
+    wasm_ldflags+=" --exclude-file '*.DS_Store' -sASYNCIFY -lidbfs.js"
     # Colour: the Makefile only sets CONFIG_COLOR for Qt (qmake) builds, so
     # add it through the (otherwise unused) platform defines.
     local make_target=wasm color_defines=

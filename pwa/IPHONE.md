@@ -65,7 +65,7 @@ GitHub Pages kann keine eigenen Header setzen. Das übernimmt der Service
 Worker `sw.js` (aus `pwa/sw.js.in`):
 
 - Beim ersten Besuch registriert `index.html` den Service Worker. Der lädt
-  alle Dateien in den Offline-Cache, rund 17 MB, davon fast alles
+  alle Dateien in den Offline-Cache, rund 9 MB, davon fast alles
   `db50x.wasm`.
 - Danach lädt die Seite sich einmal neu. Jetzt kommen alle Antworten aus dem
   Service Worker, und er fügt die beiden Header hinzu.
@@ -162,6 +162,7 @@ Einstellungen über Umgebungsvariablen:
 | `SOURCE_REPO` | `https://github.com/williwusel/db48x` | öffentlicher Quellcode, auf den die App verweist |
 | `SOURCE_BRANCH` | `DB48xWIS` | Branch, in den `push` den Quell-Commit schiebt |
 | `COLOR` | `color` | Farb-Build; `COLOR=` für Schwarz-Weiß |
+| `WASM_LINK_OPT` | `-O2` | Optimierung beim Linken (`wasm-opt`); ohne sie war `db50x.wasm` 17 statt 9 MB groß |
 | `NAME` | `db50x` | Zielmodell |
 
 `publish` macht nach dem Build im Pages-Repository:
@@ -174,7 +175,7 @@ Einstellungen über Umgebungsvariablen:
    der `main` ersetzt. Danach räumt `git gc` die alten Builds weg.
 
 Das Pages-Repository hat damit nie mehr als einen Commit, also nur eine
-`db50x.wasm` (17 MB). Ältere Builds sind nach `push` auch auf GitHub nicht
+`db50x.wasm` (rund 9 MB). Ältere Builds sind nach `push` auch auf GitHub nicht
 mehr Teil des Repositorys. Deshalb pusht `push` mit `--force`.
 
 `publish` bricht ab, wenn das db48x-Projekt nicht committete Änderungen hat:
@@ -200,8 +201,10 @@ werden beim Build in `db50x.wasm` eingebettet.
   `make` die Hilfe nur dann neu erzeugen, wenn `doc/` neuer ist, und zwar
   auf Englisch. Ein `git pull`, der `doc/` ändert, hätte die deutsche Hilfe
   sonst unbemerkt ersetzt.
-- Die Patches `tools/makefile-doc-de.patch` und `tools/help-lang.patch` sind
-  nicht angewendet. Der normale `make`-Weg baut weiterhin die englische Hilfe.
+- Der normale `make`-Weg baut weiterhin die englische Hilfe.
+- In `db50x.wasm` eingebettet werden nur `help/db50x.md`, `help/db50x.idx`,
+  `help/shifts.bmp` und `help/img/`, nicht die Hilfe des DB48X und keine
+  PNG-Dateien, die der Rechner nicht anzeigen kann.
 
 Grenze für Überschriften: Der Rechner liest den Index zeilenweise in einen
 Puffer von 80 Byte (`byte ref[80]` in `src/user_interface.cc`). Eine
@@ -383,7 +386,7 @@ curl -s https://williwusel.github.io/db50x-pwa/sw.js | grep "const VERSION"
 ```
 
 Alle Zeilen müssen `200` zeigen, `db50x.wasm` mit `application/wasm` und
-rund 17 MB. Die letzte Zeile zeigt die veröffentlichte Version.
+rund 9 MB. Die letzte Zeile zeigt die veröffentlichte Version.
 
 Meldungen unten auf der Seite:
 
