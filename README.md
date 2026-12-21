@@ -1,5 +1,11 @@
 # DB48X: A modern implementation of RPL
 
+> **Modified version.** This is a fork of
+> [DB48X](https://github.com/c3d/db48x) with a German translation of the help
+> and an offline web app (`pwa/`). See [NOTICE.md](NOTICE.md) for what was
+> changed, and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for licenses.
+> Please report problems with this version here, not to the DB48X project.
+
 The DB48X project intends to rebuild and improve the user experience of the
 HP48 family of calculators, notably their "Reverse Polish Lisp" (RPL)
 language with its rich set of data types and built-in functions, and
