@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>DB50X – Lizenz &amp; Quellcode</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <style>
+    body {
+      margin: 0 auto; max-width: 40em;
+      padding: calc(env(safe-area-inset-top) + 16px) 16px
+               calc(env(safe-area-inset-bottom) + 24px);
+      background: #000; color: #ddd;
+      font: 15px/1.5 -apple-system, system-ui, sans-serif;
+    }
+    a { color: #8cf; }
+    code { font-size: 13px; word-break: break-all; }
+    h1 { font-size: 20px; }
+    h2 { font-size: 16px; margin-top: 1.5em; }
+  </style>
+</head>
+<body>
+  <h1>DB50X – Lizenz &amp; Quellcode</h1>
+
+  <p>Diese Web-App ist eine veränderte Fassung von
+  <a href="https://github.com/c3d/db48x">DB48X</a>, einer freien
+  Implementierung von RPL. DB48X ist Copyright © 2022–2026 die DB48X-Autoren
+  (<a href="AUTHORS.txt">AUTHORS</a>). Änderungen: Copyright © 2026
+  williwusel (<a href="NOTICE.txt">NOTICE</a>).</p>
+
+  <h2>Lizenz</h2>
+  <p>Sie dürfen dieses Programm unter den Bedingungen der
+  <a href="LICENSE.txt">GNU Lesser General Public License, Version 3</a>
+  weitergeben und verändern. Die LGPL ergänzt die
+  <a href="COPYING.txt">GNU General Public License, Version 3</a>.</p>
+  <p>Das Programm wird ohne jede Gewährleistung bereitgestellt, auch ohne
+  die stillschweigende Gewährleistung der Marktreife oder der Eignung für
+  einen bestimmten Zweck.</p>
+
+  <h2>Quellcode</h2>
+  <p>Version: <code>__VERSION__</code></p>
+  <p>Gebaut aus Commit <code>__COMMIT_TEXT__</code>:<br>
+  <a href="__SOURCE_URL__">__SOURCE_URL__</a></p>
+  <p>Nachbauen:</p>
+  <pre><code>git clone --recursive __SOURCE_REPO__.git
+cd db48x
+git checkout __COMMIT__
+git submodule update --init --recursive
+pwa/build.sh</code></pre>
+
+  <h2>Komponenten anderer Autoren</h2>
+  <p><a href="THIRD-PARTY-NOTICES.txt">Übersicht</a> ·
+  <a href="Apache-2.0.txt">Apache 2.0</a> (Schrift Fog Sans nach Intel Clear
+  Sans) ·
+  <a href="Emscripten-LICENSE.txt">Emscripten</a> ·
+  <a href="musl-COPYRIGHT.txt">musl libc</a> ·
+  <a href="LLVM-LICENSE.txt">LLVM libc++</a></p>
+</body>
+</html>

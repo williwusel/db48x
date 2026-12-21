@@ -12,7 +12,7 @@ Die ältere Variante mit eigenem HTTPS-Server und mkcert-Zertifikat steht in
 
 | Teil | Ort | Inhalt | Öffentlich |
 | --- | --- | --- | --- |
-| db48x-Projekt | `~/DokumenteLokal/GitHub/db48x` | Quellcode, `doc-de/`, Build-Skripte | nein, nur lokal |
+| db48x-Projekt | `~/DokumenteLokal/GitHub/db48x` | Quellcode, `doc-de/`, Build-Skripte | GitHub `williwusel/db48x` (Fork), Branch `DB48xWIS` |
 | Pages-Repository | `~/DokumenteLokal/GitHub/db50x-pwa` | nur der Inhalt von `pwa/dist/` | GitHub `williwusel/db50x-pwa` |
 | Website | `https://williwusel.github.io/db50x-pwa/` | die App | ja, solange das Repository öffentlich ist |
 
@@ -22,10 +22,11 @@ Ablauf:
 2. Der lokale Git-Hook `.git/hooks/post-commit` startet im Hintergrund
    `pwa/build.sh publish`.
 3. Das baut die WASM-Version mit deutscher Hilfe nach `pwa/dist/`, kopiert sie
-   in das Pages-Repository und committet dort auf `main`. Es pusht nicht und
-   greift überhaupt nicht aufs Netz zu.
+   in das Pages-Repository und ersetzt dort `main` durch einen einzigen
+   Commit. Es pusht nicht und greift überhaupt nicht aufs Netz zu.
 4. Gepusht wird nur von Hand, wenn eine neue Version aufs iPhone soll:
-   `git -C ../db50x-pwa push`, oder in VS Code im Ordner `db50x-pwa`.
+   `pwa/build.sh push`. Das pusht zuerst den Quell-Commit in den Fork und dann
+   die App (siehe „Lizenz“).
 5. GitHub Pages veröffentlicht den neuen Stand nach ein bis zwei Minuten.
 6. Die App auf dem iPhone holt ihn beim nächsten Start, solange das Gerät
    online ist.
@@ -146,7 +147,8 @@ sichtbar und umgekehrt.
 
 ```bash
 pwa/build.sh           # bauen nach pwa/dist
-pwa/build.sh publish   # bauen und ins Pages-Repository committen (ohne Push)
+pwa/build.sh publish   # bauen und Pages-Repository ersetzen (ohne Push)
+pwa/build.sh push      # erst Quellcode in den Fork, dann die App pushen
 pwa/build.sh serve     # bauen und lokal per HTTPS ausliefern (mkcert)
 pwa/build.sh certs     # mkcert-Zertifikate erzeugen
 ```
@@ -157,6 +159,8 @@ Einstellungen über Umgebungsvariablen:
 | --- | --- | --- |
 | `HELP_LANG` | `de` | Sprache der eingebauten Hilfe: `de` aus `doc-de/`, `en` aus `doc/` |
 | `PAGES_REPO` | `../db50x-pwa` | Klon des Pages-Repositorys für `publish` |
+| `SOURCE_REPO` | `https://github.com/williwusel/db48x` | öffentlicher Quellcode, auf den die App verweist |
+| `SOURCE_BRANCH` | `DB48xWIS` | Branch, in den `push` den Quell-Commit schiebt |
 | `COLOR` | `color` | Farb-Build; `COLOR=` für Schwarz-Weiß |
 | `NAME` | `db50x` | Zielmodell |
 
@@ -165,20 +169,26 @@ Einstellungen über Umgebungsvariablen:
 1. `git switch main`.
 2. `rsync --delete` von `pwa/dist/`, wobei `.git` und `.nojekyll` erhalten
    bleiben.
-3. `git commit -s` mit der Nachricht `DB50X PWA <git describe>` des
-   Quell-Commits, zum Beispiel `DB50X PWA v0.10.0-6-g82a75e2a`.
+3. Ein Commit ohne Vorgänger (`git checkout --orphan`) mit der Nachricht
+   `DB50X PWA <git describe>` und der Zeile `Quellcode: <Link zum Commit>`,
+   der `main` ersetzt. Danach räumt `git gc` die alten Builds weg.
 
-Es gibt kein `git pull`. Die lokale Kopie ist die einzige Quelle, auf
-GitHub ändert niemand etwas. Mehrere unveröffentlichte Builds sammeln sich
-als Commits an; ein Push überträgt sie alle, und GitHub Pages zeigt den
-neuesten. Was noch nicht gepusht ist, zeigt:
+Das Pages-Repository hat damit nie mehr als einen Commit, also nur eine
+`db50x.wasm` (17 MB). Ältere Builds sind nach `push` auch auf GitHub nicht
+mehr Teil des Repositorys. Deshalb pusht `push` mit `--force`.
+
+`publish` bricht ab, wenn das db48x-Projekt nicht committete Änderungen hat:
+Ein veröffentlichter Build muss einem Commit entsprechen, den jeder abrufen
+kann. Ein `-dirty`-Build entsteht nur noch mit `build` oder `serve` und ist
+auf der Seite „Lizenz & Quellcode“ entsprechend markiert.
+
+`push` sucht unter den Remotes des db48x-Projekts das für `SOURCE_REPO`.
+Einmalig anlegen, nachdem auf GitHub der Fork `williwusel/db48x` erstellt
+wurde:
 
 ```bash
-git -C ../db50x-pwa log --oneline origin/main..main
+git remote add fork https://github.com/williwusel/db48x.git
 ```
-
-Endet die Version auf `-dirty`, enthielt das Arbeitsverzeichnis beim Build
-noch nicht committete Änderungen. Die sind dann mit in der App.
 
 ## Deutsche Hilfe
 
@@ -276,7 +286,7 @@ exit 0
 ## Updates auf dem iPhone
 
 1. Im db48x-Projekt committen; der Hook baut und meldet „Bereit zum Push“.
-2. `git -C ../db50x-pwa push`
+2. `pwa/build.sh push`
 3. Ein bis zwei Minuten warten, bis GitHub Pages den Stand veröffentlicht hat.
 
 Dann die App einmal online öffnen. Der Service Worker
@@ -311,17 +321,40 @@ Einschränkungen:
 
 ## Was öffentlich ist und was nicht
 
-- Öffentlich: die gebauten Dateien im Pages-Repository und deren
-  Commit-Historie, die nur aus Nachrichten wie `DB50X PWA v0.10.0-6-g82a75e2a`
-  besteht.
-- Nicht öffentlich: Quellcode, `doc-de/` und die Commits des db48x-Projekts.
-  Das Projekt wird nirgends gepusht.
+- Öffentlich: der aktuelle Build im Pages-Repository (ein Commit) und der
+  Branch `DB48xWIS` im Fork `williwusel/db48x` bis zum Commit dieses Builds,
+  einschließlich `doc-de/`. Die Commits tragen Name und E-Mail-Adresse aus
+  `git config`.
 - Die deutsche Hilfe steckt als lesbarer Text in `db50x.wasm` und lässt sich
   von dort herausziehen.
-- Lizenz: db48x steht unter der LGPLv3. Für die eigene Nutzung spielt das
-  keine Rolle. Wird ein veränderter Build öffentlich weitergegeben, sieht die
-  Lizenz vor, dass auch der zugehörige Quellcode zugänglich ist. Das ist keine
-  Rechtsberatung.
+
+## Lizenz
+
+DB48X steht unter der GNU LGPL Version 3, die auf der GNU GPL Version 3
+aufbaut. Wer einen veränderten Build öffentlich anbietet, muss:
+
+- die Lizenztexte mitliefern: `LICENSE.txt` (LGPL) und `COPYING` (GPL),
+- die Urheberhinweise erhalten (`AUTHORS`, Kopfzeilen der Quelldateien),
+- deutlich auf die Änderungen mit Datum hinweisen: `NOTICE.md`,
+- den vollständigen Quellcode genau dieses Builds zugänglich machen,
+  solange der Build angeboten wird, mit einem Hinweis an derselben Stelle,
+  wo er zu finden ist,
+- die Hinweise der Fremdkomponenten weitergeben: `THIRD-PARTY-NOTICES.md`
+  (Schrift Fog Sans: Apache 2.0, Emscripten und musl: MIT, libc++: Apache 2.0
+  mit LLVM-Ausnahme).
+
+Umsetzung in der App: `build.sh` legt alle Lizenztexte als `.txt` in den
+Build, dazu `about.html` mit Version, Commit und Link auf den Quellcode. Die
+App zeigt oben rechts den Link „Lizenz & Quellcode“; er öffnet ein eigenes
+Fenster, damit der Rechner weiterläuft und seinen Zustand sichern kann. Der
+Service Worker legt die Seite mit in den Offline-Cache.
+
+`publish` nimmt nur committete Stände, `push` veröffentlicht den Quell-Commit
+vor der App. Den Branch `DB48xWIS` auf GitHub danach nicht mehr umschreiben
+(kein Rebase, kein Force-Push), solange ein Build daraus online ist, sonst
+zeigt der Link ins Leere.
+
+Das ist keine Rechtsberatung.
 
 ## Fehlersuche
 

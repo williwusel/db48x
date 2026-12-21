@@ -36,6 +36,8 @@ App auf dem Gerät öffnen (im selben WLAN), schließen, erneut öffnen.
 ## Dateien
 
 - `index.html`  eigenständige Seite (Touch, Halten von Tasten, externe Tastatur)
+- `about.html.in` Seite „Lizenz & Quellcode“ (LGPL), von `build.sh` ausgefüllt
 - `sw.js.in`    Service Worker: Offline-Cache + COOP/COEP-Header
 - `serve.mjs`   HTTPS-Server ohne npm-Abhängigkeiten
-- `build.sh`    baut `make wasm NAME=db50x` und füllt `pwa/dist/`
+- `build.sh`    baut `make wasm NAME=db50x` und füllt `pwa/dist/`;
+  `publish`/`push` veröffentlichen, siehe `IPHONE.md`

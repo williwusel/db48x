@@ -55,6 +55,12 @@
       position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 8px);
       text-align: center; font-size: 12px; opacity: .7; pointer-events: none;
     }
+    /* License and source link (LGPL), in the free band above the LCD */
+    #about {
+      position: fixed; top: calc(env(safe-area-inset-top) + 4px);
+      right: calc(env(safe-area-inset-right) + 10px);
+      font-size: 12px; line-height: 24px; color: #888; text-decoration: none;
+    }
   </style>
 </head>
 <body>
@@ -63,6 +69,9 @@
     <canvas id="keyCanvas"></canvas>
   </div>
   <div id="status">Lade …</div>
+  <!-- Separate window: leaving this page would stop the calculator before
+       its state is saved -->
+  <a id="about" href="about.html" target="_blank" rel="noopener">Lizenz &amp; Quellcode</a>
 
 <script>
 'use strict';

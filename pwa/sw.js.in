@@ -42,8 +42,11 @@ self.addEventListener('fetch', (event) => {
     return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const key = req.mode === 'navigate' ? 'index.html' : req;
-    let response = await cache.match(key, { ignoreSearch: true });
+    // Pages such as about.html are served as cached; any other navigation
+    // (start URL with parameters, unknown path) opens the calculator
+    let response = await cache.match(req, { ignoreSearch: true });
+    if (!response && req.mode === 'navigate')
+      response = await cache.match('index.html');
     if (!response) {
       try {
         response = await fetch(req);
