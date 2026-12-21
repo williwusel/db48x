@@ -1,0 +1,556 @@
+# Änderungen vom 21.12.2026
+
+Zusammenfassung: Das Projekt erfüllt jetzt die Lizenz LGPL-3.0 für eine
+öffentliche Weitergabe. Die Web-App ist halb so groß, das Pages-Repository
+behält nur noch die aktuelle Version. Die eigene Historie ist bereinigt und
+ohne private E-Mail-Adresse auf GitHub veröffentlicht.
+
+E-Mail-Schutz in Git und bei GitHub eingeschaltet (Abschnitt 6). Die
+Web-App kann jetzt ausschalten sowie Zustände sichern, laden, exportieren und
+importieren (Abschnitt 7). Nachträge dazu: Die Eingabezeile wird
+mitgesichert, das Fenster „Sicherung“ kann Dateien laden, und ein Import aus
+der offiziellen App oder eine fehlerhafte Datei überschreibt keinen Zustand
+mehr.
+
+Erstmals gepusht: Quellcode in den neuen Fork `williwusel/db48x`, Branch
+`DB48xWIS`. Die Web-App läuft öffentlich unter
+`https://williwusel.github.io/db50x-pwa/`.
+
+| Commit     | Inhalt                                                      |
+| ---------- | ----------------------------------------------------------- |
+| `2c3b05af` | Lizenzhinweise für die veränderte Fassung                   |
+| `4e53ac3d` | pwa: Lizenzseite, Quellcode-Link und Veröffentlichung ohne Historie |
+| `f5c42c71` | pwa: WebAssembly-Datei von 17 auf 9 MB verkleinern          |
+| `7c500ff5` | pwa: Commit-Verweise nach dem Bereinigen der Historie aktualisieren |
+| `f7a76095` | wasm: Ausschalten anzeigen, Zustände sichern, laden, exportieren |
+| `0da0a59b` | wasm: Im ausgeschalteten Zustand nur mit EXIT einschalten   |
+| `88d19b4b` | wasm: Eingabezeile sichern, Zustände im Fenster Sicherung laden |
+| `0c13724b` | wasm: Import unter eigenem Namen, Ladefehler ohne Datenverlust |
+
+Alle Commit-Nummern vor dem 21.12. haben sich durch das Bereinigen der
+Historie geändert (Abschnitt 4). In diesem Dokument und in `pwa/IPHONE.md`
+sind sie auf die neuen Nummern umgestellt.
+
+
+## 1. Lizenz (LGPL-3.0)
+
+Wer eine veränderte Fassung öffentlich anbietet, muss die Lizenztexte
+mitliefern, die Urheberhinweise erhalten, deutlich auf die Änderungen
+hinweisen und den Quellcode genau dieses Builds zugänglich machen.
+
+Neu im Repository:
+
+- `COPYING`: Text der GNU GPL v3. Die LGPL in `LICENSE.txt` baut darauf auf,
+  deshalb gehören beide dazu (übernommen aus `recorder/scope/COPYING`).
+- `NOTICE.md`: veränderte Fassung von DB48X v0.10.0, Zeitraum, Liste der
+  Änderungen, Lizenz, Gewährleistungsausschluss, Bezug des Quellcodes.
+  Englisch mit deutscher Kurzfassung.
+- `THIRD-PARTY-NOTICES.md` und `licenses/Apache-2.0.txt`: Komponenten
+  anderer Autoren. Wichtig: Die eingebaute Schrift Fog Sans stammt von Intel
+  Clear Sans (Apache 2.0), dafür fehlte bisher der Lizenztext. Dazu Recorder
+  (LGPL), DMCP-SDK (BSD), Emscripten (MIT/NCSA), musl (MIT) und libc++
+  (Apache 2.0 mit LLVM-Ausnahme).
+- `README.md`: Hinweis ganz oben, dass dies ein Fork ist.
+
+
+## 2. Web-App: Lizenzseite und Veröffentlichung
+
+### Lizenzseite
+
+- `pwa/about.html.in`: Seite „Lizenz & Quellcode“ mit Version, Commit, Link
+  auf den Quellcode im Fork und Anleitung zum Nachbauen.
+- `pwa/build.sh` legt alle Lizenztexte als `.txt` in den Build. Die Lizenzen
+  von Emscripten, musl und libc++ kommen aus der tatsächlich benutzten
+  Emscripten-Version. GitHub Pages würde `.md` und Dateien ohne Endung als
+  Download ausliefern, deshalb `.txt`.
+- `pwa/index.html`: Link „Lizenz & Quellcode“ oben rechts im freien Streifen
+  über dem Display. Er öffnet ein eigenes Fenster, weil der Rechner beim
+  Verlassen der Seite seinen Zustand erst noch asynchron sichert.
+- `pwa/sw.js.in`: Fehler behoben. Der Service Worker lieferte bei jeder
+  Seitennavigation `index.html` aus, die Lizenzseite war also nicht
+  erreichbar. Jetzt kommt die angefragte Seite aus dem Cache und nur
+  ersatzweise `index.html`.
+
+### Veröffentlichen ohne Historie
+
+- `publish` ersetzt `main` in `db50x-pwa` durch einen einzigen Commit ohne
+  Vorgänger (`git checkout --orphan`) und räumt danach mit `git gc` auf. Das
+  Repository wächst so nicht mehr mit jedem Build.
+- `publish` bricht bei nicht committeten Änderungen ab, denn ein
+  veröffentlichter Build muss einem abrufbaren Commit entsprechen. Builds mit
+  `-dirty` sind auf der Lizenzseite markiert.
+- Neu `pwa/build.sh push`: lädt zuerst den Quell-Commit in den Fork
+  (`SOURCE_REPO`, Branch `SOURCE_BRANCH`) und danach die App mit `--force`.
+- `pwa/IPHONE.md`: neuer Abschnitt „Lizenz“. Der Satz „Das Projekt wird
+  nirgends gepusht“ ist entfallen.
+
+
+## 3. WebAssembly-Datei verkleinert
+
+`db50x.wasm` schrumpft von 17,0 auf 8,6 MB, komprimiert von 6,1 auf 2,1 MB.
+
+- Ursache: Beim Linken fehlte jede Optimierungsstufe. `emcc` linkte daher mit
+  `-O0`, ließ `wasm-opt` weg, und der unoptimierte `ASYNCIFY`-Code war sehr
+  groß (11,5 MB Code). Jetzt `-O2`, einstellbar über `WASM_LINK_OPT`. `-Os`
+  war nur 0,1 MB kleiner, komprimiert aber größer.
+- Eingebettet werden nur noch `help/db50x.md`, `help/db50x.idx`,
+  `help/shifts.bmp` und `help/img/`. Entfallen sind die DB48X-Hilfe
+  (1,3 MB), PNG-Dateien, die der Rechner nicht anzeigen kann, und
+  `.DS_Store`.
+- Geprüft in Chrome (headless, lokal und später online): Start,
+  `1 ENTER 2 +` ergibt 3, deutsche Hilfe per langem Druck, Lizenzseite über
+  den Service Worker.
+
+
+## 4. Historie bereinigt
+
+Umgeschrieben mit `git filter-branch`, nur der Bereich
+`origin/stable..DB48xWIS`. `stable` und die Historie von DB48X sind
+unverändert (`5d5a638a`).
+
+- E-Mail-Adresse in allen eigenen Commits (Autor, Committer, Signed-off-by)
+  ersetzt durch `56167826+williwusel@users.noreply.github.com`. Diese Adresse
+  ist jetzt auch global in Git eingestellt (`git config --global`) und gilt
+  damit für alle Projekte.
+- Aus der ganzen eigenen Historie entfernt: `.npp-md-preview.html` (3,3 MB),
+  alle `.gradle`-Ordner, `help/left-shift.png` und `sim/help/img.qrc` (beide
+  werden beim Bauen erzeugt, jetzt in `.gitignore`), die nicht mehr
+  anwendbaren `tools/help-lang.patch` und `tools/makefile-doc-de.patch`.
+- Der Commit „dmcp commit“ enthielt nur `.gradle` und ist entfallen. Aus 18
+  eigenen Commits wurden 17, mit dem Korrektur-Commit `7c500ff5` sind es
+  jetzt 18.
+- Endstand geprüft: gleich wie vorher bis auf die entfernten Dateien.
+  Sicherungs-Branch, `refs/original` und Reflog danach gelöscht.
+
+
+## 5. Veröffentlichung auf GitHub
+
+- Fork `williwusel/db48x` von `c3d/db48x` angelegt, lokal als Remote `fork`.
+- Anmeldung an der Kommandozeile: GitHub nimmt dort keine Kontopasswörter
+  an. Gelöst mit `brew install gh` und `gh auth login`. Git nutzt jetzt
+  `gh` als Anmeldehilfe.
+- `pwa/build.sh push`: Branch `DB48xWIS` (`7c500ff5`) in den Fork, danach
+  `db50x-pwa` mit einem Commit (`9cf2b77`) per Force-Push.
+- `db50x-pwa` öffentlich gestellt, GitHub Pages auf `main`, `/ (root)`.
+- Alten Branch `db50x-pwa-wis` gelöscht (alter 17-MB-Build, Commits mit der
+  t-online-Adresse). Lokal aufgeräumt: `db50x-pwa/.git` belegt 2,5 MB statt
+  66 MB.
+- Online geprüft: alle 18 Dateien erreichbar, `db50x.wasm` mit
+  `application/wasm`, App und Hilfe laufen, die Lizenzseite verweist auf den
+  Commit im Fork.
+
+
+## 6. Schutz der E-Mail-Adresse
+
+### Git auf dem Mac
+
+- Globale Git-E-Mail (`~/.gitconfig`) von der t-online-Adresse auf
+  `56167826+williwusel@users.noreply.github.com` umgestellt. Sie gilt für
+  alle Projekte, auch ESP32Marauder, MeshCore und
+  MeshCore-Low-Power-Firmware.
+- Die eigenen Einträge in `db48x` und `db50x-pwa` waren damit überflüssig und
+  sind entfernt.
+- Früher gemachte Commits in den anderen Projekten behalten die
+  t-online-Adresse; die Einstellung wirkt nur auf neue Commits.
+
+### GitHub (Settings → Emails)
+
+- Eingeschaltet: „Keep my email addresses private“. Änderungen über die
+  GitHub-Website (Dateien bearbeiten, Merges, Branches löschen) tragen damit
+  die noreply-Adresse.
+- Eingeschaltet: „Block command line pushes that expose my email“. GitHub
+  lehnt Pushes mit Commits ab, die die t-online-Adresse enthalten.
+- Geprüft über die GitHub-Schnittstelle: Die t-online-Adresse ist als privat
+  markiert, die noreply-Adresse steht in der Liste (das tut sie nur bei
+  aktivem Schutz), im öffentlichen Profil steht keine Adresse. Die
+  Push-Sperre lässt sich über die Schnittstelle nicht abfragen. Ein
+  Probe-Push mit der t-online-Adresse unterblieb absichtlich, weil er sie
+  bei fehlender Sperre veröffentlicht hätte.
+
+### Berechtigungen der GitHub CLI
+
+- Für die Prüfung erhielt `gh` zusätzlich die Berechtigung `user` (Lesen und
+  Ändern von Profil- und E-Mail-Einstellungen):
+  `gh auth refresh -h github.com -s user`. Jetzt: `gist`, `read:org`, `repo`,
+  `user`, `workflow`.
+- Zurücknehmen nur dieser Berechtigung: `gh auth refresh -h github.com -r user`.
+- Nach den Prüfungen wieder zurückgenommen. Jetzt: `gist`, `read:org`,
+  `repo`, `workflow`. Anmeldung und `pwa/build.sh push` funktionieren weiter.
+- Nicht über Settings → Applications → Authorized OAuth Apps → GitHub CLI →
+  „Revoke“: Das entzieht den gesamten Zugriff, danach funktioniert auch
+  `pwa/build.sh push` nicht mehr.
+
+
+## 7. Web-App: Ausschalten und Zustände sichern
+
+### Ausgangslage
+
+- Ausschalten (gelbe Umschalttaste, EXIT) speicherte zwar den Zustand, das
+  Display blieb aber unverändert. Angezeigt wurde nur der Befehlsname
+  `PowerOffWithImage`. Ursache: `draw_power_off_image` war im Simulator und
+  in der Web-App ein leerer Platzhalter.
+- SETUP → State → Load/Save/Merge State und Load keymap taten nichts. Ursache:
+  `ui_file_selector` gab in der Web-App nur `0` zurück.
+- Beim automatischen Abschalten wurde nicht gespeichert.
+
+### Umsetzung (Commit `f7a76095`, nur Code hinter `#if WASM`)
+
+- `sim/dmcp.cpp`: Ausschalt-Bildschirm „DB50X / Switched off / State saved /
+  Press EXIT to switch on“.
+- `src/dmcp/main.cc`: In `power_check` wird bei jedem Ausschalten gespeichert,
+  auch beim automatischen, aber nicht mitten in einem laufenden Programm.
+  Neu `wasm_files_changed()`, damit JavaScript geänderte Dateien in IndexedDB
+  sichert. `src/dmcp/sysmenu.cc`: Speichern aus `power_off` entfernt.
+- `sim/sim-window.cpp`: Dateiauswahl auf dem Display für `state/`:
+  Pfeiltasten, ENTER, 1–7, EXIT, Blättern bei mehr als 7 Dateien.
+  „New file...“ fragt den Namen über das Eingabefeld des Browsers ab
+  (Vorschlag `DB50X-JJJJ-MM-TT`), `.48S` wird ergänzt, Überschreiben nur nach
+  Bestätigung mit ENTER.
+- `pwa/index.html`: Seite „Sicherung“ (Link links oben). Sie sichert zuerst
+  den aktuellen Zustand und listet dann alle Zustandsdateien mit Datum und
+  Größe: Exportieren (iPhone: Teilen-Menü, sonst Download), Importieren,
+  Löschen (nicht für die aktuelle Datei). Teilen und Dateiauswahl brauchen
+  einen direkten Fingertipp, deshalb liegen sie auf der Seite und nicht in
+  den Menüs des Rechners.
+- `pwa/IPHONE.md`: neuer Abschnitt „Ausschalten, Zustände sichern und laden“.
+
+### Fehler beim Entwickeln
+
+- Die Namensabfrage erschien zunächst nicht. Ursache: Die Zifferntasten haben
+  keine fortlaufenden Codes (7 = 19 … 9 = 21, 1 = 29 … 3 = 31). Die Prüfung
+  „zwischen Taste 1 und Taste 9“ war daher nie erfüllt. Jetzt wird über eine
+  Liste der Tastencodes verglichen.
+- Eingebettetes JavaScript (`EM_ASM`) darf keine Kommas außerhalb von
+  Klammern enthalten. Die Abfrage steckt deshalb in der Seitenfunktion
+  `db50xAskName` in `index.html`.
+
+### Tests
+
+- Chrome (headless), lokal und online: Ausschalten und Einschalten, Save State
+  unter neuem Namen, Load State mit Sicherheitsabfrage (danach wieder der
+  gesicherte Stack), Export als Download, Import, Dateien und Zustand nach
+  Neuladen erhalten. Das Teilen-Menü auf dem iPhone ist noch nicht getestet.
+- Qt-Simulator baut fehlerfrei.
+- Testsuite: erster Lauf 44 Fehlschläge in 7105 Tests, keiner durch die
+  Änderungen:
+  - 42 in `help` und `examples`: Im Datenordner des Simulators
+    (`~/Library/Application Support/DB48X/DB48X/help`) lag nur die deutsche
+    DB50X-Hilfe vom 3.11., die englische `db48x.md` fehlte. Ergänzt aus
+    `help/`; danach `help` 32/32 und `examples` 1346/1346 fehlerfrei.
+  - 2 in `primes` und `xq`: Zeitüberschreitungen im langen Lauf, einzeln
+    wiederholt fehlerfrei.
+  - Die dabei entstandenen Vergleichsbilder in `images/bad/` sind gelöscht.
+
+### Nachtrag: Der Rechner war nie wirklich aus (Commit `0da0a59b`)
+
+- Beobachtet: Im ausgeschalteten Zustand blieb die Statuszeile mit Uhrzeit
+  über dem Ausschalt-Bild sichtbar.
+- Ursache: `sys_sleep` des Simulators hob den Aus-Zustand bei jedem Ereignis
+  auf, schon beim Loslassen der Taste nach dem Ausschalten. Der Rechner lief
+  weiter, zeichnete nur die Statuszeile neu, und jede weitere Taste wurde
+  ausgeführt.
+- Behoben in `sim/dmcp.cpp` (nur Web-App): Wie auf dem Rechner weckt nur
+  EXIT. Andere Tasten und Uhr-Weckrufe werden ignoriert, `STAT_OFF` bleibt
+  gesetzt, damit `power_check` den Bildschirm vollständig neu aufbaut. Die
+  EXIT-Taste selbst wird nicht ausgeführt.
+- Getestet in Chrome: Aus-Bild ohne Statuszeile, Tasten im Aus-Zustand ohne
+  Wirkung, EXIT schaltet ein, Stack erhalten, danach normales Rechnen.
+
+### Nachtrag 2: Eingabezeile sichern, Knopf „Laden“ (Commit `88d19b4b`)
+
+- Beobachtet auf dem iPhone: Der Stack schien beim Ausschalten nicht
+  gesichert zu werden, und im Fenster „Sicherung“ ließ er sich nicht laden.
+- Ursache 1: Die Zustandsdatei enthält Variablen, Stack und Einstellungen,
+  aber nicht die Eingabezeile. Auf dem Rechner bleibt sie im Speicher
+  erhalten, im Browser ging sie beim Neuladen verloren. Bei „4 ENTER 5“ und
+  Ausschalten war danach nur die 4 da.
+- Behoben in `src/dmcp/main.cc` (nur Web-App): Bei jedem Sichern wird die
+  Eingabezeile in `state/.editor` geschrieben (bei leerer Eingabezeile
+  gelöscht) und beim Start nach dem Zustand wiederhergestellt.
+- Ursache 2: Das Fenster „Sicherung“ konnte nur exportieren, importieren und
+  löschen. Laden ging nur über SETUP → State → Load State.
+- Neu: Knopf „Laden“ bei jeder Datei außer der aktuellen. Nach Rückfrage
+  schreibt die Seite den Namen in `state/.load` und schickt dem Rechner die
+  Sondertaste 109 (`WASM_LOAD_KEY`). Der Rechner sichert zuerst den
+  aktuellen Zustand in seine Datei und lädt dann die gewählte, ohne eigene
+  Sicherheitsabfrage auf dem Display (`STATE_IO_REPLACE` in
+  `src/dmcp/sysmenu.cc`). Die geladene Datei wird zur aktuellen
+  Zustandsdatei. Eine noch offene Eingabezeile geht beim Laden verloren,
+  wie bei Load State auf dem Rechner.
+- `pwa/IPHONE.md` und der Hinweis im Fenster „Sicherung“ angepasst.
+- Getestet in Chrome: Eingabezeile nach Ausschalten und Neuladen erhalten,
+  `+` rechnet damit weiter. Andere Datei laden zeigt deren Stack und Namen
+  in der Statuszeile, zurückladen bringt den vorherigen Stack wieder.
+- Qt-Simulator baut fehlerfrei. Testsuite: 8445 Tests, 0 Fehlschläge.
+
+### Nachtrag 3: Import aus der offiziellen App (Commit `0c13724b`)
+
+- Beobachtet: Ein mit der offiziellen DB50X-App gesicherter Zustand war
+  nach Import und Laden manchmal ohne Stack.
+- Ursache 1: Die offizielle App sichert wie die Web-App als `DB50X.48S`.
+  Der Import ersetzte damit die aktuelle Zustandsdatei, für die es keinen
+  Knopf „Laden“ gibt. Beim nächsten Ausschalten oder Verlassen der App
+  (auf dem iPhone schon beim Öffnen der Dateiauswahl) schrieb der Rechner
+  seinen laufenden Zustand in diese Datei und überschrieb den Import. Je
+  nach Reihenfolge klappte es also mal, mal nicht.
+- Behoben in `pwa/index.html`: Bei gleichem Namen fragt die Seite nach
+  einem anderen (Vorschlag `DB50X-JJJJ-MM-TT.48S`). Nach jedem Import bietet
+  sie an, die Datei gleich zu laden.
+- Ursache 2: Ließ sich eine Datei nicht laden, war der Rechner danach leer,
+  und das anschließende Sichern schrieb diesen leeren Zustand in die
+  bisherige Zustandsdatei.
+- Behoben in `src/dmcp/main.cc`: Schlägt das Laden fehl, zeigt der Rechner
+  den Fehler, lädt nach einem Tastendruck den gerade gesicherten vorherigen
+  Zustand wieder und sichert nur nach Erfolg.
+- Getestet in Chrome: Import von `DB50X.48S` landet als `Imp.48S`, wird
+  geladen, `DB50X.48S` bleibt unverändert. Eine fehlerhafte Datei
+  (`1 2 « 3`) zeigt „Unterminated“, danach ist der vorherige Stack ohne
+  Fehlermeldung zurück.
+- Qt-Simulator baut fehlerfrei. Testsuite: 8445 Tests, 0 Fehlschläge.
+
+### Veröffentlicht
+
+- Quellcode `f7a76095` in den Fork, Web-App `v0.10.0-19-gf7a76095` auf
+  GitHub Pages (`db50x-pwa` weiter mit einem Commit).
+- Nachtrag: Quellcode `0da0a59b` in den Fork, Web-App
+  `v0.10.0-20-g0da0a59b` auf GitHub Pages. Online geprüft: Aus-Bild ohne
+  Statuszeile, Tasten im Aus-Zustand ohne Wirkung, EXIT schaltet ein.
+- Nachtrag 2: Quellcode `88d19b4b` in den Fork, Web-App
+  `v0.10.0-21-g88d19b4b` auf GitHub Pages (Commit `d3e910e`). Online
+  geprüft: Eingabezeile nach Ausschalten und Neuladen erhalten, Knopf
+  „Laden“ lädt eine andere Datei samt Namen in der Statuszeile.
+- Nachtrag 3: Quellcode `0c13724b` in den Fork, Web-App
+  `v0.10.0-22-g0c13724b` auf GitHub Pages (Commit `e60868f`). Online
+  geprüft: Import von `DB50X.48S` unter neuem Namen und gleich geladen,
+  `DB50X.48S` unverändert; nach einer fehlerhaften Datei ist der vorherige
+  Stack zurück.
+- Auf dem iPhone bestätigt: Mit `v0.10.0-22-g0c13724b` funktioniert es.
+
+
+## Offen
+
+- Optional: Alte Commits mit der t-online-Adresse sind auf GitHub noch eine
+  Weile per Direktlink abrufbar. Sofort entfernen lässt sich das nur über
+  den GitHub Support.
+- Branch `DB48xWIS` im Fork nicht mehr umschreiben, solange ein Build daraus
+  online ist.
+- Optional: Absturzbericht an SwissMicros (siehe 17.12., Abschnitt 3).
+
+
+---
+
+# Änderungen vom 17.12.2026
+
+Zusammenfassung aller Arbeiten an diesem Tag: Aufräumen der Entwicklungsumgebung,
+neue Werkzeuge für SwissMicros-Rechner, Installation von DB50X mit deutscher
+Hilfe auf dem DM42n und Verbesserungen für die Web-App.
+
+Alle Commits liegen auf dem Branch `DB48xWIS` und sind nicht gepusht.
+
+| Commit     | Inhalt                                                      |
+|------------|-------------------------------------------------------------|
+| `db54a0c0` | Editor-Artefakte entfernen und ignorieren                   |
+| `61e1efe4` | tools: Sicherungsskript für SwissMicros-Rechner             |
+| `4b395ca4` | tools: Firmware-Download von SwissMicros, Ablage unter DokumenteLokal |
+| `4af37569` | tools: DB50X-Installation auf DM42n mit deutscher Hilfe     |
+| `a3c00c8a` | doc: Einstellungen zur Datumsanzeige beschreiben (20.12.)   |
+| `c0afa15a` | help: Deutsche DB50X-Hilfe mit Datumseinstellungen neu erzeugen (20.12.) |
+| `6b04a157` | sim: Hinweis für DMCP-Menüpunkte in Web-App und Simulator (20.12.) |
+
+
+## 1. Entwicklungsumgebung aufgeräumt
+
+### Java-Fehlermeldung beim Öffnen des Projekts
+
+Die Meldung „Unsupported Java Runtime: Java 27 … Gradle 9.6.1“ kam von der
+VS-Code-Erweiterung „Java by Oracle“. Sie hatte die Android-Vorlagen unter
+`sim/android*` als Gradle-Projekte erkannt und zu synchronisieren versucht.
+Eine Android-Version ist nicht geplant.
+
+- Erweiterung für diesen Arbeitsbereich deaktiviert und ihren noch laufenden
+  Java-Server beendet.
+- Die beim Sync erzeugten Ordner `.gradle/` in `sim/android/db50x`,
+  `sim/android/db48x` und `sim/android-db48x` entfernt. Sie waren versehentlich
+  im Commit `6a121e5a` (beim Bereinigen der Historie entfallen) eingecheckt.
+- `.gitignore` um `.gradle/` ergänzt.
+
+### Weitere Editor-Artefakte
+
+- `.npp-md-preview.html` (Markdown-Vorschau von Notepad++) entfernt und in
+  `.gitignore` aufgenommen.
+
+### Java-Installationen (außerhalb des Repos)
+
+- Die drei Intel-JDKs entfernt: Temurin 26, Oracle JDK 13.0.2, OpenLogic JDK 8.
+- Übrig sind nur arm64-Versionen: Temurin 27 (systemweit) sowie die
+  Homebrew-Formeln `openjdk` (27) und `openjdk@21`.
+
+### Repo `db50x-pwa`
+
+- Den Build `93c4a7f` mit Zusatz `-dirty` aus der Historie entfernt; der
+  folgende Build hat denselben Inhalt mit neuer ID `06880db`.
+- Gepusht hat der Benutzer selbst, weil die Shell des Assistenten keine
+  GitHub-Zugangsdaten hat.
+
+
+## 2. Neue Werkzeuge für SwissMicros-Rechner
+
+Alle Skripte sind für macOS geschrieben und speichern unter
+`~/DokumenteLokal/SwissMicros/`. `~/Documents` wird nicht verwendet, weil es
+mit iCloud synchronisiert wird und der Zugriff dort Probleme machte.
+
+```
+~/DokumenteLokal/SwissMicros/
+├── Backup/     Sicherungen des Rechner-Laufwerks (calc-backup.sh)
+├── Firmware/   Original-Firmware von SwissMicros (swissmicros-firmware.sh)
+└── DB50X/      Installationspaket mit deutscher Hilfe (für calc-install.sh)
+```
+
+### `tools/calc-backup.sh`
+
+Sichert das USB-Laufwerk eines DM42n, DM42 oder DM32.
+
+- Kopiert alle Dateien in einen Ordner mit Zeitstempel und vergleicht jede
+  Datei per SHA-256 mit dem Original.
+- Prüft vorher, dass das Laufwerk ein FAT-Laufwerk ist; schreibt nie auf den
+  Rechner.
+- `--image` legt zusätzlich ein Rohabbild an (braucht `sudo`), `--eject` wirft
+  das Laufwerk danach aus.
+- Die Firmware selbst lässt sich nicht sichern: Sie liegt im internen Flash und
+  ist über USB nicht lesbar. Dafür gibt es das nächste Skript.
+
+### `tools/swissmicros-firmware.sh`
+
+Lädt die aktuelle Original-Firmware von `technical.swissmicros.com`.
+
+- Modelle `dm42n` (Standard), `dm42` und `dm32`.
+- Lädt alle Dateien der aktuellen Version samt Unterordnern (ohne ältere
+  Versionen) erst in einen Hilfsordner, prüft die Größen gegen die Angaben des
+  Servers und legt `SHA256SUMS` und `QUELLE.txt` an.
+- Ablage pro Version, dazu ein Verweis `latest`. Ist eine Version schon da,
+  wird nur gegen die Prüfsummen geprüft.
+- Heruntergeladen: DM42n 3.26 mit DMCP5 3.55.
+
+### `tools/calc-install.sh`
+
+Installiert ein DB50X-Paket auf das Rechner-Laufwerk. Modi:
+
+| Modus | Zweck |
+|-------|-------|
+| `1`   | Erstinstallation, Teil 1: entfernt gesicherte Reste der Original-Firmware, kopiert Programm, QSPI, Tastenbelegung, Konfiguration und Hilfetext |
+| `2`   | Erstinstallation, Teil 2: löscht Programm- und QSPI-Datei, kopiert Hilfebilder und Bibliothek |
+| `n`   | Neuinstallation nach dem Formatieren: alles außer Programm, QSPI und Tastenbelegung |
+| `p`   | Nur prüfen, ob alles Installierte dem Paket entspricht |
+
+Besonderheiten:
+
+- Löscht Dateien der Original-Firmware nur, wenn eine Sicherung sie enthält.
+- Kopiert jede Datei einzeln und vergleicht sie danach byteweise.
+- macOS legt auf FAT-Laufwerken für jede neue Datei eine versteckte
+  `._`-Datei an (Attribut `com.apple.provenance`). Bei 4-KB-Clustern hätte das
+  rund 2,6 MB belegt; das Skript löscht jede sofort.
+- Alle 50 Dateien eine kurze Pause, um DMCP zu schonen (siehe Abschnitt 3).
+- Bricht mit klarer Meldung ab, wenn das Laufwerk während der Prüfung
+  verschwindet.
+
+### `tools/build-help-de.sh`
+
+- Neues Ziel `dm42n`: erzeugt `db50x.md`/`.idx` mit den Einstellungen des
+  Makefiles für den DM42n (Tasten und Menüs wie DM42, Name „DM42n“). Bisher gab
+  es für `db50x` nur die DM32-Fassung.
+- Mit `OUT=` lässt sich ein anderer Ausgabeordner als `help/` wählen.
+- Geprüft: Mit den englischen Quellen erzeugt das Skript die Hilfe des
+  offiziellen Release v0.10.0 byteweise identisch.
+
+
+## 3. DB50X mit deutscher Hilfe auf dem DM42n
+
+### Vorgehen
+
+1. Laufwerk mit `calc-backup.sh` gesichert (97 Dateien).
+2. Original-Firmware mit `swissmicros-firmware.sh` heruntergeladen.
+3. Installationspaket erstellt: offizielles Release `db50x-v0.10.0.tgz`
+   (SHA-256 gegen GitHub geprüft), Hilfe ersetzt durch die deutsche
+   DM42n-Fassung aus `doc-de/`. Seit v0.10.0 ändert dieser Branch nur Code
+   hinter `#if WASM`, die Firmware ist also identisch mit dem Release. Ein
+   ARM-Compiler war daher nicht nötig.
+4. Durchgang 1, dann am Rechner QSPI und Programm geladen, dann Durchgang 2.
+
+### Platzproblem
+
+Das Laufwerk war mit FAT12 und 4-KB-Clustern formatiert (6,3 MB). Das
+vollständige Paket hätte dort 6,4 MB belegt, weil die rund 670 meist kleinen
+Dateien jeweils einen ganzen Cluster brauchen. Entscheidung: Die 59
+Ausschaltbilder (`OFFIMG`) entfallen; sie liegen in der Sicherung.
+
+### Absturz von DMCP und Neuformatierung
+
+- Während der Prüfung nach Durchgang 2 stürzte der Rechner ab (HardFault,
+  DMCP 3.55). Die Absturzadressen (`pc 08021a8a`, `lr 0802199b`) liegen im
+  Code von DMCP, nicht von DB50X (DB50X beginnt bei `0x080A0000`). Der
+  Zugriff ging auf den Laufwerksbereich im externen Flash (`r0 9062ec00`).
+- Danach war das Laufwerk unlesbar. Ein Abbild zeigte: Die Sektoren 0–37
+  (Bootsektor, beide FAT-Kopien, Hauptverzeichnis) waren mit Nullen
+  überschrieben, die Daten dahinter intakt.
+- Abbild aufbewahrt unter
+  `~/DokumenteLokal/SwissMicros/Backup/DM42N-defekt-20261217.img`, etwa für eine
+  Fehlermeldung an SwissMicros.
+- Am Rechner neu formatiert. DMCP legt jetzt FAT16 mit 1-KB-Clustern an
+  (Laufwerksname `DMCP`). Das bietet etwa 43 KB weniger Rohkapazität, aber gut
+  1 MB mehr nutzbaren Platz.
+- Mit `calc-install.sh n` neu installiert: 667 Dateien kopiert und geprüft,
+  ohne erneuten Absturz, 2,2 MB frei.
+
+### Ergebnis
+
+DB50X v0.10.0 läuft auf dem DM42n mit deutscher Hilfe, Bibliothek und
+Konfiguration.
+
+
+## 4. Web-App
+
+### GitHub Pages
+
+Anleitung für die Veröffentlichung unter
+`https://williwusel.github.io/db50x-pwa/`: Repo öffentlich machen (bei einem
+kostenlosen Konto Voraussetzung für Pages), Pages auf Branch `main`, Ordner
+`/ (root)`, dann in Safari „Zum Home-Bildschirm“. Die nötigen
+Cross-Origin-Header setzt der Service Worker selbst.
+
+### Hinweis bei DMCP-Menüpunkten (`sim/dmcp.cpp`)
+
+„Set Time“, „Set Date“ und weitere Punkte führt auf dem Rechner DMCP aus. In
+der Web-App und im Simulator passierte bei *ENTER* bisher nichts.
+
+- Neu: Solche Punkte zeigen einen Hinweis. Bei Uhrzeit und Datum: „Date and
+  time come from the device clock. Date format: Setup > Status bar“, sonst
+  „Not available in the web app“ bzw. „in the simulator“.
+- `src/wasm/dmcp.cc` ist ein Verweis auf `sim/dmcp.cpp`; die Änderung gilt
+  daher für Web-App und Qt-Simulator.
+
+### Dokumentation der Datumsanzeige
+
+Die Befehle für das Datumsformat waren implementiert, aber nicht beschrieben.
+Neuer Abschnitt „Date display settings“ in `doc/commands/settings.md` und
+„Einstellungen für die Datumsanzeige“ in `doc-de/commands/settings.md`:
+
+- `DateSlash`, `DateDash`, `DateDot`, `DateSpace`
+- `DayBeforeMonth` / `MonthBeforeDay`, `YearLast` / `YearFirst`
+- `ShowMonthName` / `HideMonthName`, `ShowDayOfWeek` / `HideDayOfWeek`
+- `FourDigitYear` / `TwoDigitYear`, `ShowDate` / `HideDate`
+
+Zwei getestete Beispiele zeigen die deutsche Schreibweise `17.12.2026` und
+ISO 8601 `2026-12-17`. Dazu wurde `help/db48x.md` neu erzeugt.
+
+
+## Offen
+
+- ~~Commit für Abschnitt 4 (Hinweis und Doku), sobald die Testsuite durch ist.~~
+  Erledigt am 20.12.
+- ~~`db50x-pwa` enthält nach jedem Commit einen neuen PWA-Build, der noch
+  gepusht werden muss.~~ Erledigt am 21.12., jetzt mit `pwa/build.sh push`.
+- ~~GitHub Pages für `db50x-pwa` einschalten~~ (erledigt am 21.12.) und auf
+  dem iPhone testen.
+- Optional: Absturzbericht an SwissMicros melden. DMCP5 3.57 und 3.58 bringen
+  laut Versionshinweisen Verbesserungen bei Flash/QSPI und einen neuen
+  USB-Stack, für den DM42n wird aber bisher 3.55 angeboten.
