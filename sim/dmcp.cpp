@@ -1229,6 +1229,24 @@ void sys_sleep()
 //   Sleep until a key arrives, a timer expires, or a clock wakeup occurs
 // ----------------------------------------------------------------------------
 {
+#if WASM
+    // As on the calculator: once off, only EXIT switches on again. Other
+    // keys (including the release of the Off key) and clock wakeups are
+    // ignored. STAT_OFF stays set so that power_check redraws the screen.
+    if (ST(STAT_OFF))
+    {
+        while (true)
+        {
+            while (key_empty())
+                ui_ms_sleep(20);
+            if (key_pop() == KEY_EXIT)
+                break;
+        }
+        CLR_ST(STAT_SUSPENDED | STAT_PGM_END);
+        return;
+    }
+#endif // WASM
+
     uint32_t entry = sys_current_ms();
     uint32_t max = ST(STAT_CLK_WKUP_SECONDS) ? 1000 : 60000;
     while (!test_command && key_empty())
