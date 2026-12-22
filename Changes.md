@@ -39,6 +39,8 @@ Erstmals gepusht: Quellcode in den neuen Fork `williwusel/db48x`, Branch
 | `c86b6636` | Demo Batterie-Kopfzeile: Spannung ohne Einheit an Σ+ übergeben |
 | `51a9755e` | Changes.md: Demo Batterie-Kopfzeile und data-Ordner eintragen |
 | `86c203f7` | pwa: Batterie-Kopfzeile der Demo stoppen beschreiben       |
+| `9df15e3c` | Changes.md: Demo-Beschreibung und Neubau der DB50X-App eintragen |
+| `59c335c5` | sim: DB50X-Simulator ebenfalls mit 2 MB Speicher            |
 
 Alle Commit-Nummern vor dem 21.12. haben sich durch das Bereinigen der
 Historie geändert (Abschnitt 4). In diesem Dokument und in `pwa/IPHONE.md`
@@ -605,6 +607,7 @@ unverändert (`5d5a638a`).
   und `DEFINES+=MEMORY=500` entfernt, damit gilt `MEMORY=2048` aus
   `sim/db48x.pro`. Komplett neu gebaut, `AvailableMemory` jetzt
   2 095 838. `pwa/IPHONE.md` (Abschnitt Zustände teilen) entsprechend.
+- Commits `9df15e3c` (Neubau) und `59c335c5` (2 MB), in den Fork gepusht.
 
 
 ## Offen
