@@ -35,6 +35,7 @@ Erstmals gepusht: Quellcode in den neuen Fork `williwusel/db48x`, Branch
 | `391c3989` | Web-App: Tastenschleife fehlerfest, Hilfe hält am Dateiende an |
 | `4f99de0b` | Web-App: Keine Tasten mehr verlieren, Abstürze des Rechners melden |
 | `780a6841` | Web-App: Protokoll für Fehler und Abstürze des Rechners |
+| `140c1eaf` | file: Beim Wiederöffnen die äußere Datei nicht vergessen |
 
 Alle Commit-Nummern vor dem 21.12. haben sich durch das Bereinigen der
 Historie geändert (Abschnitt 4). In diesem Dokument und in `pwa/IPHONE.md`
@@ -510,6 +511,43 @@ unverändert (`5d5a638a`).
 - Getestet in Chrome mit einem künstlichen Fehler in den Rechner-Threads:
   Meldung, Aufrufkette und Folgemeldungen stehen im Protokoll.
 - Commit `780a6841`.
+- Veröffentlicht: Quellcode `b72b6238` in den Fork, Web-App
+  `v0.10.0-34-gb72b6238` auf GitHub Pages (Commit `5ab5b42`).
+
+
+## 14. Ursache des Hängers: Hilfedatei blieb nach dem Sichern zu (22.12.)
+
+- Das Protokoll vom iPhone zeigte die Aufrufkette: `redraw_lcd` →
+  `fseek` → `__fseeko_unlocked`. Die Hilfe las aus einer geschlossenen
+  Datei. In WebAssembly gibt das keinen Speicherfehler, sondern einen
+  Funktionsaufruf über Müll aus dem Speicher („call_indirect … does not
+  match“, in Chrome „null function“).
+- Mit dem exportierten Zustand vom iPhone in Chrome nachgestellt. Auslöser
+  ist eine einzige Variable wie `'sin X' 'SINUS' STO`, dazu die
+  automatische Sicherung 2 Sekunden nach einem Tastendruck, während die
+  Hilfe offen ist. Danach stürzt das nächste Blättern ab. Das iPad hatte
+  einen anderen Zustand.
+- Ursache in `src/file.cc`: DMCP erlaubt nur eine offene Datei. Öffnen
+  schließt die bisher offene und merkt sie sich, Schließen öffnet sie
+  wieder. Beim Sichern ist das eine Kette: Hilfedatei → Zustandsdatei →
+  `config/*.csv`, die beim Schreiben eines Namens gelesen wird.
+  `file::reopen()` überschrieb beim Wiederöffnen der Zustandsdatei den
+  Verweis auf die Hilfedatei. Die blieb danach geschlossen.
+- Behoben: `reopen()` behält den Verweis. Zusätzlich prüft die Hilfe vor
+  dem Zeichnen und vor jeder Hilfe-Taste, ob ihre Datei offen ist
+  (`help_file_ready`). Sonst öffnet sie sie neu oder schließt sich, statt
+  aus einer geschlossenen Datei zu lesen.
+- Neuer Test in `tests::online_help`: drei verschachtelte Dateien, danach
+  muss die äußere wieder offen und an derselben Stelle sein. Schlägt mit
+  dem alten `file.cc` fehl.
+- In Chrome mit dem iPhone-Zustand: vorher Absturz nach der ersten
+  Sicherung, jetzt 11 Sicherungen beim Blättern ohne Fehler; die Hilfe
+  bleibt nach dem Sichern offen und blättert weiter.
+- Auf dem iPad bestätigt: `'SIN(X)' 'SINUS' STO`, dann Aus- und
+  Einschalten (Sichern) führt dort zum selben Hänger.
+- Commit `140c1eaf`. Testsuite: 8447 Tests (einer neu), 0 Fehlschläge.
+- Offen: Woher auf dem iPhone „Invalid ΣData“ kommt, ist ungeklärt. Mit
+  dem exportierten Zustand tritt es in Chrome nicht auf.
 
 
 ## Offen
