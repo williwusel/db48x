@@ -34,6 +34,7 @@ Erstmals gepusht: Quellcode in den neuen Fork `williwusel/db48x`, Branch
 | `4c2aeb6f` | Web-App und Simulator: 2 MB Speicher statt 100 KB           |
 | `391c3989` | Web-App: Tastenschleife fehlerfest, Hilfe hält am Dateiende an |
 | `4f99de0b` | Web-App: Keine Tasten mehr verlieren, Abstürze des Rechners melden |
+| `780a6841` | Web-App: Protokoll für Fehler und Abstürze des Rechners |
 
 Alle Commit-Nummern vor dem 21.12. haben sich durch das Bereinigen der
 Historie geändert (Abschnitt 4). In diesem Dokument und in `pwa/IPHONE.md`
@@ -481,6 +482,34 @@ unverändert (`5d5a638a`).
 - `pwa/IPHONE.md`, Abschnitt „Fehlersuche“, um die neuen Meldungen ergänzt.
 - Commit `4f99de0b`. Die Simulator-Testsuite ist nicht betroffen (die
   einzige C-Änderung wird nur für die Web-App übersetzt).
+- Veröffentlicht: Quellcode `b0e06cdd` in den Fork, Web-App
+  `v0.10.0-32-gb0e06cdd` auf GitHub Pages (Commit `4c58538`).
+
+
+## 13. Web-App: Protokoll für Fehler und Abstürze (22.12.)
+
+- Mit `v0.10.0-32` zeigte das iPhone beim Hänger erstmals eine Meldung:
+  „Absturz des Rechners: worker sent an error! …db50x.js:1: RuntimeError:
+  call_indirect to a signature that does not match (evaluating
+  'original(...args)')“. Der Rechner-Thread ruft eine Funktion über einen
+  Zeiger mit falschem Typ auf, Safari bricht den Thread ab. Der Wrapper
+  `original(...args)` gehört zu Asyncify, das den Thread nach jeder Pause
+  wieder aufnimmt. Chrome bricht bei so einem Aufruf ebenso ab, dort tritt
+  er also nicht auf. Ursache noch offen.
+- `pwa/pre.js` (neu, per `--pre-js` eingebunden): fängt im Rechner-Thread
+  unbehandelte Fehler ab und schickt Meldung, Aufrufkette und die gerade
+  laufenden Asyncify-Exporte an die Seite. Bisher kam dort nur eine Zeile
+  ohne Aufrufkette an.
+- `--profiling-funcs`: Die WebAssembly-Datei behält die Funktionsnamen, die
+  Aufrufkette zeigt damit C++-Namen. Die Datei wächst von 9,2 auf 9,4 MB.
+- Protokoll in `pwa/index.html`: Fehler, Abstürze, Meldungen des
+  Rechnerkerns und jeder Start (Version, Browser) landen im `localStorage`
+  (letzte rund 50 000 Zeichen). Im Fenster „Sicherung“ zeigt „Protokoll“
+  den Text; „Kopieren“ und „Leeren“ darunter. Die Absturzmeldung über dem
+  Display verweist darauf, statt den langen Text abgeschnitten zu zeigen.
+- Getestet in Chrome mit einem künstlichen Fehler in den Rechner-Threads:
+  Meldung, Aufrufkette und Folgemeldungen stehen im Protokoll.
+- Commit `780a6841`.
 
 
 ## Offen
