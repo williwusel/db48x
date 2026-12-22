@@ -37,6 +37,8 @@ Erstmals gepusht: Quellcode in den neuen Fork `williwusel/db48x`, Branch
 | `780a6841` | Web-App: Protokoll für Fehler und Abstürze des Rechners |
 | `140c1eaf` | file: Beim Wiederöffnen die äußere Datei nicht vergessen |
 | `c86b6636` | Demo Batterie-Kopfzeile: Spannung ohne Einheit an Σ+ übergeben |
+| `51a9755e` | Changes.md: Demo Batterie-Kopfzeile und data-Ordner eintragen |
+| `86c203f7` | pwa: Batterie-Kopfzeile der Demo stoppen beschreiben       |
 
 Alle Commit-Nummern vor dem 21.12. haben sich durch das Bereinigen der
 Historie geändert (Abschnitt 4). In diesem Dokument und in `pwa/IPHONE.md`
@@ -577,6 +579,28 @@ unverändert (`5d5a638a`).
 - Wer die Demo schon geladen hat, behält die alte Kopfzeile im Zustand:
   Demo im Lib-Menü neu starten.
 - Commit `c86b6636`. Testsuite: 8447 Tests, 0 Fehlschläge.
+- Veröffentlicht: Quellcode `51a9755e` in den Fork, Web-App
+  `v0.10.0-38-g51a9755e` auf GitHub Pages (Commit `a5ce222`). Auf dem
+  iPhone bestätigt: kein „Invalid ΣData“ mehr.
+- `pwa/IPHONE.md`, neuer Abschnitt „Demos aus dem Lib-Menü“: Was die
+  Batterie-Kopfzeile einrichtet und wie man sie stoppt
+  (`'Header' PURGE 'CustomHeaderRefresh' PURGE 'ΣData' PURGE`, danach
+  Kopfzeile wie üblich und Aktualisierung wieder 1 Sekunde), Messwerte mit
+  `"BATTERY.CSV" RCL` abrufen oder mit `"BATTERY.CSV" PURGE` löschen.
+  Commit `86c203f7`, in den Fork gepusht.
+
+
+## 16. DB50X-App auf dem Mac neu gebaut (22.12.)
+
+- `db50x.app` (Farbvariante, deutsche Hilfe) war vom 3. November. Neu
+  gebaut mit `make -j dm32-sim`, vorher `sim/db50x-sim-release.mak` und
+  den alten Build-Ordner gelöscht, damit die Versionsnummer stimmt.
+- `Version` zeigt jetzt `0.10.0-38-51a97Z`, also den Stand der Web-App
+  mit allen Korrekturen von heute (Hilfe nach dem Sichern, Demo
+  Batterie-Kopfzeile). Die Rechnung der Demo liefert dort ohne Fehler
+  einen Messwert.
+- Speicher bleibt bei 500 KB (`AvailableMemory` 510 523), wie für die
+  DM32-Variante festgelegt; Web-App und DB48X-Simulator haben 2 MB.
 
 
 ## Offen
