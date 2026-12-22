@@ -482,6 +482,18 @@ Rechner reagiert nicht mehr auf Tasten:
 - Bis Version `v0.10.0-28` hielt schon ein einziger solcher Fehler die
   Übergabe der Tasten an den Rechner für immer an, und die Anzeige blieb
   stehen.
+- Der Rechner selbst läuft in einem eigenen Thread. Stürzt dieser ab,
+  steht über dem Display „Absturz des Rechners: …“. Holt er 8 Sekunden lang
+  keine Taste ab, steht dort „Rechner reagiert seit 8 s nicht auf Tasten“.
+  Die zweite Meldung verschwindet von selbst, wenn er wieder Tasten annimmt,
+  etwa nach einer langen Rechnung. Ein Tipp auf die Meldung startet die
+  Seite neu. Der Rechner kommt dann mit dem zuletzt automatisch gesicherten
+  Zustand zurück.
+- Der Text eines Absturzes wird gespeichert und beim nächsten Start
+  30 Sekunden lang als „Letzter Absturz: …“ angezeigt. Bitte diesen Text
+  notieren.
+- Tasten, die man tippt, während der Rechner beschäftigt ist, warten jetzt,
+  bis er sie abholt. Vorher gingen ab der fünften Taste welche verloren.
 
 Seite liefert 404:
 

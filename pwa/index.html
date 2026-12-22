@@ -150,6 +150,36 @@ const reportError = (where, e) => {
   setTimeout(() => setStatus(''), 15000);
 };
 
+// The calculator runs in a worker thread. If it dies or stops taking keys,
+// the page itself keeps running: say so, keep the message for the next
+// start (to report it), and offer a restart instead of a dead keyboard
+const CRASH_KEY = 'db50x-crash';
+let crashed = false;
+const restartHint = ' – hier tippen zum Neustart';
+const reportCrash = (text) => {
+  if (crashed) return;
+  crashed = true;
+  console.error('Rechnerkern:', text);
+  try {
+    localStorage.setItem(CRASH_KEY,
+                         new Date().toLocaleString() + ' ' + BUILD_VERSION +
+                         ': ' + text);
+  } catch (e) { /* private mode */ }
+  setStatus('Absturz des Rechners: ' + text + restartHint);
+  statusEl.onclick = () => location.reload();
+};
+const showStuck = (on, seconds) => {
+  if (crashed) return;
+  if (on) {
+    setStatus('Rechner reagiert seit ' + seconds + ' s nicht auf Tasten' +
+              restartHint);
+    statusEl.onclick = () => location.reload();
+  } else if (statusEl.onclick) {
+    setStatus('');
+    statusEl.onclick = null;
+  }
+};
+
 // ---------------------------------------------------------------------------
 // Service worker: offline cache + cross-origin isolation headers
 // ---------------------------------------------------------------------------
@@ -571,6 +601,16 @@ function startCalculator() {
     onRuntimeInitialized() {
       mountState(boot);
     },
+    // Errors of the calculator thread only arrive here
+    printErr(text) {
+      console.warn(text);
+      if (/worker sent an error|Aborted|RuntimeError|exceeded|unreachable/i
+          .test(text))
+        reportCrash(text);
+    },
+    onAbort(what) {
+      reportCrash('abort: ' + what);
+    },
   };
   const s = document.createElement('script');
   s.src = WASM_JS;
@@ -579,8 +619,18 @@ function startCalculator() {
 }
 
 function boot() {
-  setStatus('Build ' + BUILD_VERSION);
-  setTimeout(() => setStatus(''), 3000);
+  let lastCrash = null;
+  try {
+    lastCrash = localStorage.getItem(CRASH_KEY);
+    localStorage.removeItem(CRASH_KEY);
+  } catch (e) { /* private mode */ }
+  if (lastCrash) {
+    setStatus('Letzter Absturz: ' + lastCrash);
+    setTimeout(() => setStatus(''), 30000);
+  } else {
+    setStatus('Build ' + BUILD_VERSION);
+    setTimeout(() => setStatus(''), 3000);
+  }
   sizeLCD();
   Module.ui_init();
   runtimeReady = true;
@@ -600,15 +650,27 @@ function boot() {
   };
   // This loop is the only path from the keyboard to the calculator: an
   // exception must not end it, or every key would be ignored from then on
+  // The calculator's key buffer holds only a few keys: hand a key over only
+  // when there is room, so that keys typed while it is busy are not lost.
+  // Keys left in that buffer for long mean the calculator is stuck.
+  const KEY_SLOTS = Module.ui_keys_free ? Module.ui_keys_free() : 0;
+  const STUCK_MS = 8000;
+  let lastFree = KEY_SLOTS, lastProgress = Date.now(), stuck = false;
   const tick = () => {
     try {
       let changed = false;
       const now = Date.now();
-      if (keyQueue.length) {
+      let free = KEY_SLOTS ? Module.ui_keys_free() : 1;
+      if (free >= KEY_SLOTS || free > lastFree)
+        lastProgress = now;
+      if (keyQueue.length && free > 0) {
         Module.ui_push_key(keyQueue.shift());
+        free--;
         lastKeyTime = now;
         dirty = true;
         changed = true;
+      } else if (keyQueue.length) {
+        // Waiting for room in the key buffer
       } else if (dirty && activePointers.size === 0 &&
                  now - lastKeyTime > AUTOSAVE_IDLE_MS) {
         requestSave();
@@ -616,6 +678,12 @@ function boot() {
       if (Module.ui_state_saves) {
         const n = Module.ui_state_saves();
         if (n !== saves) { saves = n; persist(); }
+      }
+      lastFree = free;
+      const waited = now - lastProgress;
+      if (KEY_SLOTS && (waited > STUCK_MS) !== stuck) {
+        stuck = !stuck;
+        showStuck(stuck, Math.round(waited / 1000));
       }
       if (!lcdPtr) lcdPtr = Module.ui_lcd_buffer();
       if (changed || lcdPtr) requestAnimationFrame(redraw);
