@@ -177,6 +177,7 @@ struct user_interface
     uint        alpha_plane()       { return alpha ? (lowercase ? 2 : 1) : 0; }
     void        clear_shift()       { xshift = shift = false; }
     void        clear_help();
+    bool        help_file_ready();
     void        clear_menu();
     object_p    object_for_key(int key);
     object_p    object_for_key(object_p pos);

@@ -622,6 +622,24 @@ void user_interface::clear_help()
 }
 
 
+bool user_interface::help_file_ready()
+// ----------------------------------------------------------------------------
+//   Make sure the help file is open while help is shown, else close help
+// ----------------------------------------------------------------------------
+//   Opening another file closes the help file and reopens it afterwards.
+//   Should that reopening fail, reading would go through a closed file.
+{
+    if (helpfile.valid())
+        return true;
+    record(help, "Help file closed while showing help, reopening");
+    helpfile.open(HELPFILE_NAME, file::READING_BINARY);
+    if (helpfile.valid())
+        return true;
+    clear_help();
+    return false;
+}
+
+
 void user_interface::clear_menu()
 // ----------------------------------------------------------------------------
 //   Clear the menu
@@ -4117,7 +4135,7 @@ restart:
         return false;
     dirtyHelp = false;
 
-    if (!showing_help())
+    if (!showing_help() || !help_file_ready())
         return false;
 
     using p                                    = pattern;
@@ -5257,6 +5275,8 @@ bool user_interface::handle_help(int &key)
         // Help keyboard movements only applies when help is shown
         return false;
     }
+    if (!help_file_ready())
+        return true;            // Help closed: do not run the key as well
 
     // Help is being shown - Special keyboard mappings
     uint count = shift ? 8 : 1;

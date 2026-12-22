@@ -12487,6 +12487,22 @@ void tests::online_help()
         .test(EXIT, CLEAR, EXIT, "1 2 +", ENTER)
         .expect("3");
 
+    step("Nested files reopen the outermost one");
+    {
+        // As saving the state with help shown: help file, state file,
+        // then a config file read while rendering a name
+        ::file outer(HELPFILE_NAME, ::file::READING_BINARY);
+        outer.seek(100);
+        {
+            ::file middle("config/constants.csv", ::file::READING);
+            {
+                ::file inner("config/units.csv", ::file::READING);
+            }
+            check(middle.valid());
+        }
+        check(outer.valid() && outer.position() == 100);
+    }
+
     step("Enter example from help file into command line")
         .test(CLEAR, "\"ToUnit\" HELP", ENTER,
               DOWN, DOWN, DOWN, DOWN, DOWN)

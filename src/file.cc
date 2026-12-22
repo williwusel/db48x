@@ -181,7 +181,13 @@ void file::reopen()
 //   Reopen file from saved data
 // ----------------------------------------------------------------------------
 {
+    // open() records the file open at that time (none) as the one to reopen
+    // on close, which would lose the file this one had closed when opened.
+    // With help open, saving the state opens the state file, and rendering
+    // a name there reads config/*.csv: the help file would stay closed.
+    file *outer = previous;
     open(name, writing ? APPEND : READING);
+    previous = outer;
     if (valid() && !writing)
         seek(closed);
 }
