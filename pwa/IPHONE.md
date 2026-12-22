@@ -185,6 +185,45 @@ Worauf man achten sollte:
 Am besten zuerst mit einem kleinen Setup ausprobieren: auf einem Gerät
 sichern, auf dem anderen laden und vergleichen.
 
+## Demos aus dem Lib-Menü
+
+### Batterie-Kopfzeile stoppen (Demo/Examples → BatteryStatsHeader)
+
+Die Demo startet kein Programm, das im Hintergrund läuft. Sie richtet drei
+Dinge ein, die der Rechner beim Neuzeichnen der Kopfzeile auswertet:
+
+- eine eigene Kopfzeile in der Variable `Header`: Anzahl der Messwerte,
+  Batteriespannung, Uhrzeit und `LowBattery`,
+- `10000 CustomHeaderRefresh`: die Kopfzeile wird alle 10 Sekunden neu
+  berechnet und hängt dabei mit `Σ+` einen Messwert an,
+- `"BATTERY.CSV" 'ΣData' STO`: die Messwerte landen in der Datei
+  `BATTERY.CSV`.
+
+Zum Stoppen diese drei Einträge löschen, dann ENTER:
+
+```rpl
+'Header' PURGE 'CustomHeaderRefresh' PURGE 'ΣData' PURGE
+```
+
+Danach zeigt die Kopfzeile wieder das Übliche, und die Aktualisierung steht
+wieder auf dem Standard von 1 Sekunde.
+
+Die gesammelten Messwerte bleiben in `BATTERY.CSV`. Auf den Stack holen
+mit `"BATTERY.CSV" RCL`, löschen mit:
+
+```rpl
+"BATTERY.CSV" PURGE
+```
+
+Solche Dateien, die über einen Text als Namen gespeichert werden, liegen
+im Ordner `data/`. In der Web-App gehört er seit `v0.10.0-38` zum
+gesicherten Bereich und bleibt über Neustarts erhalten. Bis `v0.10.0-36`
+fehlte er, und die Demo meldete alle 10 Sekunden „Invalid ΣData“. Das lag
+außerdem an der Demo selbst: `BatteryVoltage` liefert Millivolt mit
+Einheit, und Statistikdaten dürfen nur Zahlen enthalten. Eine vor
+`v0.10.0-38` gestartete Demo behält die alte Kopfzeile im Zustand: einmal
+stoppen wie oben und neu starten.
+
 ## Einmalige Einrichtung
 
 ### Pages-Repository (erledigt)
