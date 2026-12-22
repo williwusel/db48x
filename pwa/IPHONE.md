@@ -470,6 +470,19 @@ Das ist keine Rechtsberatung.
 
 ## Fehlersuche
 
+Rechner reagiert nicht mehr auf Tasten:
+
+- Tippe oben links auf „Sicherung“. Öffnet sich das Fenster, lebt die Seite
+  noch, und nur der Rechner hängt. Reagiert gar nichts, ist die ganze Seite
+  eingefroren.
+- Steht über dem Display „Fehler (Tastenschleife): …“ oder „Fehler
+  (Anzeige): …“, hat die Seite einen JavaScript-Fehler abgefangen. Die
+  Tasten funktionieren trotzdem weiter. Den Text bitte notieren: Er zeigt,
+  wo der Fehler entstand. Er verschwindet nach 15 Sekunden.
+- Bis Version `v0.10.0-28` hielt schon ein einziger solcher Fehler die
+  Übergabe der Tasten an den Rechner für immer an, und die Anzeige blieb
+  stehen.
+
 Seite liefert 404:
 
 - Repository privat: Pages funktioniert mit kostenlosem Konto nur bei

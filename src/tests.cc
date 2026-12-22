@@ -12478,6 +12478,15 @@ void tests::online_help()
         .image_noheader("help-units")
         .test(EXIT, CLEAR, EXIT);
 
+    step("Help at the end of the help file")
+        .test(CLEAR, "\"UnitsMenu\"", ENTER, ID_Help,
+              F3, F3, DOWN, DOWN, F5, F5, F5, F4, ENTER)
+        .noerror()
+        .test(UP, UP, F2, F2, UP, F4, F4)
+        .noerror()
+        .test(EXIT, CLEAR, EXIT, "1 2 +", ENTER)
+        .expect("3");
+
     step("Enter example from help file into command line")
         .test(CLEAR, "\"ToUnit\" HELP", ENTER,
               DOWN, DOWN, DOWN, DOWN, DOWN)

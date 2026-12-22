@@ -4194,6 +4194,7 @@ restart:
     uint        nlAdvance   = 0;
     uint        nlGlyph     = 0;
     uint        crUnexpected = 0;
+    bool        atEnd        = false;
 
     // Pun not indented
     helpfile.seek(help);
@@ -4204,8 +4205,9 @@ restart:
            help, line, topic, int(ytop + 2 - line), int(ytop), height,
            stackTop);
 
-    // Display until end of help, and beyond while measuring an up scroll
-    while (y < ybot || helpUpTarget)
+    // Display until end of help, and beyond while measuring an up scroll,
+    // but never past the end of the file
+    while (y < ybot || (helpUpTarget && !atEnd))
     {
         byte       buffer[80];
         uint       widx    = 0;
@@ -4264,7 +4266,7 @@ restart:
             unicode ch   = helpfile.get();
             bool    skip = false;
 
-            if (style == VERBATIM && ch != '`')
+            if (style == VERBATIM && ch && ch != '`')
             {
                 newline = ch == '\n';
                 emit = ch == '\n' || ch == ' ';
@@ -4272,6 +4274,7 @@ restart:
             else switch (ch)
             {
             case 0:
+                atEnd = true;
                 emit = true;
                 skip = true;
                 newline = true;
@@ -4432,22 +4435,24 @@ restart:
                     unicode    c       = 0;
                     int        cols    = 0;
                     bool       is_sep  = true;
-                    while (c != '\n' && c != unicode(EOF))
+                    // helpfile.get() returns 0 at the end of the file
+                    do
                     {
                         c = helpfile.get();
                         if (c == '|')
                             cols++;
-                        if (c != '|' && c != ':' && c != '-' && c != ' '
-                            && c != '\r' && c != '\n' && c != unicode(EOF))
+                        if (c && c != '|' && c != ':' && c != '-' && c != ' '
+                            && c != '\r' && c != '\n')
                             is_sep = false;
-                    }
+                    } while (c && c != '\n');
                     helpfile.seek(pos0);
                     if (is_sep)
                     {
                         // Separator row: skip the whole line
-                        c = 0;
-                        while (c != '\n' && c != unicode(EOF))
+                        do
+                        {
                             c = helpfile.get();
+                        } while (c && c != '\n');
                         ch   = '\n'; // so that last=='\n' for the next row
                         skip = true;
                     }
@@ -4482,13 +4487,13 @@ restart:
                     if (last == '\n')
                     {
                         // Block-level: skip whole line
-                        while (c != '\n' && c != unicode(EOF))
+                        while (c && c != '\n')
                             c = helpfile.get();
                     }
                     else
                     {
                         // Inline tag: skip to closing >
-                        while (c != '>' && c != '\n' && c != unicode(EOF))
+                        while (c && c != '>' && c != '\n')
                             c = helpfile.get();
                     }
                 }
@@ -4557,7 +4562,7 @@ restart:
                         uint pos = helpfile.position();
                         unicode n  = helpfile.get();
                         char *p = link;
-                        while (n != '`')
+                        while (n && n != '`')
                         {
                             if (p < link + sizeof(link) - 1)
                                 *p++ = n;
@@ -4663,7 +4668,7 @@ restart:
                     {
                         // Link to a picture, skip it
                         unicode c = helpfile.get();
-                        while (c != '\n' && c != unicode(EOF))
+                        while (c && c != '\n')
                             c = helpfile.get();
                         skip = true;
                     }
@@ -4690,7 +4695,7 @@ restart:
                     // arrow of `#llh→xyz`: store them as UTF-8, not as a
                     // truncated byte, or the topic is never found
                     char *p = link;
-                    while (n != ')')
+                    while (n && n != ')')
                     {
                         n = helpfile.get();
                         if (n != '#')
@@ -5035,6 +5040,13 @@ restart:
 
         // Select style for next round
         style = restyle;
+    }
+
+    if (helpUpTarget)
+    {
+        record(help, "up target %u not reached before end of file",
+               helpUpTarget);
+        helpUpTarget = 0;
     }
 
     if (!skipDraws && helpfile.position() < highlight)
