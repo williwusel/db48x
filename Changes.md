@@ -28,6 +28,11 @@ Erstmals gepusht: Quellcode in den neuen Fork `williwusel/db48x`, Branch
 | `0c13724b` | wasm: Import unter eigenem Namen, Ladefehler ohne Datenverlust |
 | `cae0d93f` | Changes.md: Arbeitsnotizen zu den Änderungen am Fork        |
 | `c8edf0a4` | pwa: Zustände mit DM42n und Mac teilen beschreiben          |
+| `1e746720` | Changes.md: Dokumentation und Neubau des Simulators eintragen |
+| `9b5b3297` | Changes.md: Zweiten Neubau des Simulators eintragen         |
+| `a98c6002` | pwa: Bibliothek für das Lib-Menü einbetten                  |
+| `4c2aeb6f` | Web-App und Simulator: 2 MB Speicher statt 100 KB           |
+| `391c3989` | Web-App: Tastenschleife fehlerfest, Hilfe hält am Dateiende an |
 
 Alle Commit-Nummern vor dem 21.12. haben sich durch das Bereinigen der
 Historie geändert (Abschnitt 4). In diesem Dokument und in `pwa/IPHONE.md`
@@ -396,6 +401,51 @@ unverändert (`5d5a638a`).
 - Getestet: `AvailableMemory` im Simulator 2 096 172 Byte, in der Web-App
   2 095 943 Byte. In der Web-App eine Liste mit 50 000 Zahlen erzeugt.
 - Mac-Simulator komplett neu gebaut. Testsuite: 8445 Tests, 0 Fehlschläge.
+- Veröffentlicht zusammen mit Abschnitt 9: Quellcode `a98c6002` und
+  `4c2aeb6f` in den Fork, Web-App `v0.10.0-28-g4c2aeb6f` auf GitHub Pages
+  (Commit `b8c0179`). Online geprüft: `library/Demo` vorhanden,
+  `AvailableMemory` 2 095 998 Byte, Bibliotheksprogramm CountPrimes mit
+  100 liefert 25.
+
+
+
+## 11. Web-App: Rechner blieb nach Hilfeseiten hängen
+
+- Beobachtet auf dem iPhone: Nach dem Anzeigen einer Hilfeseite, geöffnet
+  per langem Tastendruck, reagierten die Tasten nicht mehr. Die App musste
+  hart beendet werden. Tritt bei verschiedenen Hilfeseiten gelegentlich auf.
+- Nicht reproduzierbar in Chrome auf dem Mac (lokale Web-App, automatisch
+  gesteuert): rund 1000 zufällige Hilfetasten, jede Taste lang gedrückt
+  (1 s, alle Umschaltebenen), Hilfetasten 4 s gehalten, alle 65
+  Hilfeseiten mit Tabellen, das Ende der Hilfedatei. Jede Hilfeaktion
+  dauert 0,1–0,2 s. Kein Xcode, also kein iOS-Simulator.
+- Gefunden in `pwa/index.html`: Eine einzige Schleife gibt die Tasten an
+  den Rechner weiter und holt neue Bilder für die Anzeige. Wirft ein
+  Durchlauf einen JavaScript-Fehler, plante sie sich nie wieder ein. In der
+  veröffentlichten Version nachgestellt: Ein künstlicher Fehler genügt, die
+  Tasten bleiben in der Warteschlange und die Anzeige steht. Das entspricht
+  dem beobachteten Bild. Ob Safari auf dem iPhone tatsächlich so einen
+  Fehler wirft, ist offen.
+- Behoben: Die Schleife plant sich auch nach einem Fehler neu ein
+  (`try`/`finally`). Das Zeichnen gibt das Bild vor dem Zeichnen frei, damit
+  ein Fehler dabei spätere Bilder nicht blockiert. Abgefangene Fehler
+  erscheinen 15 Sekunden lang über dem Display („Fehler (Tastenschleife):
+  …“ bzw. „Fehler (Anzeige): …“), weil das iPhone keine Konsole hat.
+  Getestet mit künstlichen Fehlern: Tasten und Anzeige laufen weiter.
+- Zusätzlich in `src/user_interface.cc` (`draw_help`): Mehrere
+  Leseschleifen der Hilfe warteten auf ein bestimmtes Zeichen oder auf
+  `EOF`. Das Lesen liefert am Dateiende aber `0`, nie `EOF`. Am Dateiende
+  hätten sie sich endlos gedreht: Tabellenzeilen, HTML-Tags, Bildlinks,
+  Code-Namen in Backticks, Link-Ziele, offene Codeblöcke und das
+  Hochblättern über Themengrenzen. Alle enden jetzt am Dateiende. Die
+  Hilfedateien enden mit gewöhnlichem Text, deshalb ist das eine
+  Absicherung, keine Erklärung des Hängers; der alte Code besteht den neuen
+  Test ebenfalls.
+- Neuer Test in `tests::online_help`: am Ende der Hilfedatei blättern,
+  Links suchen, hoch und runter blättern, danach normal weiterrechnen.
+- `pwa/IPHONE.md`, Abschnitt „Fehlersuche“: Was bei nicht reagierenden
+  Tasten zu prüfen ist.
+- Commit `391c3989`. Testsuite: 8446 Tests (einer neu), 0 Fehlschläge.
 
 
 ## Offen
