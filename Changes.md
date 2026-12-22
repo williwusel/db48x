@@ -599,8 +599,12 @@ unverändert (`5d5a638a`).
   mit allen Korrekturen von heute (Hilfe nach dem Sichern, Demo
   Batterie-Kopfzeile). Die Rechnung der Demo liefert dort ohne Fehler
   einen Messwert.
-- Speicher bleibt bei 500 KB (`AvailableMemory` 510 523), wie für die
-  DM32-Variante festgelegt; Web-App und DB48X-Simulator haben 2 MB.
+- Speicher zunächst 500 KB (`AvailableMemory` 510 523), wie bisher für
+  die DM32-Variante festgelegt. Danach auf 2 MB umgestellt wie Web-App und
+  DB48X-Simulator: In `sim/db50x.pro` die Zeilen `DEFINES-=MEMORY=2048`
+  und `DEFINES+=MEMORY=500` entfernt, damit gilt `MEMORY=2048` aus
+  `sim/db48x.pro`. Komplett neu gebaut, `AvailableMemory` jetzt
+  2 095 838. `pwa/IPHONE.md` (Abschnitt Zustände teilen) entsprechend.
 
 
 ## Offen
