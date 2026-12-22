@@ -36,6 +36,7 @@ Erstmals gepusht: Quellcode in den neuen Fork `williwusel/db48x`, Branch
 | `4f99de0b` | Web-App: Keine Tasten mehr verlieren, Abstürze des Rechners melden |
 | `780a6841` | Web-App: Protokoll für Fehler und Abstürze des Rechners |
 | `140c1eaf` | file: Beim Wiederöffnen die äußere Datei nicht vergessen |
+| `c86b6636` | Demo Batterie-Kopfzeile: Spannung ohne Einheit an Σ+ übergeben |
 
 Alle Commit-Nummern vor dem 21.12. haben sich durch das Bereinigen der
 Historie geändert (Abschnitt 4). In diesem Dokument und in `pwa/IPHONE.md`
@@ -546,8 +547,36 @@ unverändert (`5d5a638a`).
 - Auf dem iPad bestätigt: `'SIN(X)' 'SINUS' STO`, dann Aus- und
   Einschalten (Sichern) führt dort zum selben Hänger.
 - Commit `140c1eaf`. Testsuite: 8447 Tests (einer neu), 0 Fehlschläge.
-- Offen: Woher auf dem iPhone „Invalid ΣData“ kommt, ist ungeklärt. Mit
-  dem exportierten Zustand tritt es in Chrome nicht auf.
+- Veröffentlicht: Quellcode `eb2187c5` in den Fork, Web-App
+  `v0.10.0-36-geb2187c5` auf GitHub Pages (Commit `2331021`). Auf dem
+  iPhone bestätigt: Die Hilfe hängt nicht mehr.
+
+
+## 15. „Invalid ΣData“ alle 10 Sekunden: Demo Batterie-Kopfzeile (22.12.)
+
+- Der aktuelle Zustand auf dem iPhone war `Demo.48S`, nicht `DB50X.48S`.
+  Er enthält die Demo `library/Demo/BatteryStatsHeader.48s`: eine eigene
+  Kopfzeile, die alle 10 Sekunden (`10000 CustomHeaderRefresh`) Uhrzeit
+  und Batteriespannung mit `Σ+` an die Statistikdaten hängt, die in der
+  Datei `BATTERY.CSV` liegen (`"BATTERY.CSV" 'ΣData' STO`).
+- Erster Fehler, auch im Mac-Simulator: `BatteryVoltage` liefert seit
+  `0aefce17` (Original-Projekt) Millivolt mit Einheit (`2960_mV`). Die
+  Demo legt den Wert so in den Vektor für `Σ+`, Statistikdaten dürfen aber
+  nur Zahlen enthalten: „Invalid ΣData“. Behoben: `DUP2 UVAL` statt
+  `DUP2`; die Kopfzeile zeigt die Spannung weiter mit `mV`.
+- Doku zu `BatteryVoltage` (englisch und deutsch) beschrieb noch einen
+  Dezimalwert. Jetzt: Wert mit Einheit in Millivolt, `UVAL` für die Zahl.
+- Zweiter Fehler, nur in der Web-App: Mit einem Text als Name speichert
+  der Rechner in den Ordner `data/`, den es dort nicht gab. `pwa/index.html`
+  legt jetzt `/state/data` an und verweist `/data` darauf. So bleiben
+  solche Dateien wie der Zustand über Neustarts erhalten.
+- In Chrome geprüft: Kopfzeile „3 2840mV 14.34667 False“, `BATTERY.CSV`
+  wächst alle 10 Sekunden um eine Zeile. Nur beim allerersten Mal meldet
+  das Lesen einmal „No such file or directory“, weil die Datei noch fehlt.
+- `help/db50x.md` mit der geänderten deutschen Doku neu erzeugt.
+- Wer die Demo schon geladen hat, behält die alte Kopfzeile im Zustand:
+  Demo im Lib-Menü neu starten.
+- Commit `c86b6636`. Testsuite: 8447 Tests, 0 Fehlschläge.
 
 
 ## Offen
