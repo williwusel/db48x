@@ -33,6 +33,7 @@ Erstmals gepusht: Quellcode in den neuen Fork `williwusel/db48x`, Branch
 | `a98c6002` | pwa: Bibliothek für das Lib-Menü einbetten                  |
 | `4c2aeb6f` | Web-App und Simulator: 2 MB Speicher statt 100 KB           |
 | `391c3989` | Web-App: Tastenschleife fehlerfest, Hilfe hält am Dateiende an |
+| `4f99de0b` | Web-App: Keine Tasten mehr verlieren, Abstürze des Rechners melden |
 
 Alle Commit-Nummern vor dem 21.12. haben sich durch das Bereinigen der
 Historie geändert (Abschnitt 4). In diesem Dokument und in `pwa/IPHONE.md`
@@ -446,6 +447,40 @@ unverändert (`5d5a638a`).
 - `pwa/IPHONE.md`, Abschnitt „Fehlersuche“: Was bei nicht reagierenden
   Tasten zu prüfen ist.
 - Commit `391c3989`. Testsuite: 8446 Tests (einer neu), 0 Fehlschläge.
+- Veröffentlicht: Quellcode `a1e78435` in den Fork, Web-App
+  `v0.10.0-30-ga1e78435` auf GitHub Pages (Commit `ad5f2ed`). Online mit
+  künstlichem Fehler geprüft: Meldung über dem Display, Tasten und Anzeige
+  laufen weiter (`1 ENTER 2 +` ergibt 3), Hilfe öffnet sich.
+
+
+## 12. Web-App: Verlorene Tasten und Abstürze des Rechners (22.12.)
+
+- Neue Beobachtung auf dem iPhone: Das Fenster „Sicherung“ öffnet sich
+  noch, wenn der Rechner hängt. Die Seite läuft also, der Rechner-Thread
+  steht. Der Hänger kommt beim Öffnen und Blättern in der Hilfe, die
+  manchmal langsam erscheint. Auf dem iPad passiert er nicht. Beim Tippen
+  auf die Link-Tasten erschien außerdem „Invalid ΣData“, die Meldung eines
+  Statistik-Befehls.
+- Ursache, die dazu passt: Der Tastenpuffer des Rechners fasst nur vier
+  Ereignisse, jeder Tipp ergibt zwei (Drücken, Loslassen). Die Web-App
+  verwarf alles darüber hinaus. Auf dem langsameren iPhone gingen so
+  während des Aufbaus einer Hilfeseite Ereignisse verloren. Fehlt ein
+  Loslassen oder ein Drücken, verwechselt der Rechner Tasten und führt etwa
+  einen Menübefehl aus. In Chrome mit absichtlich verlorenen Ereignissen
+  nachgestellt; einen Hänger lösten sie dort nicht aus.
+- Behoben: Die Web-App übergibt eine Taste erst, wenn im Puffer Platz ist
+  (neue Bindung `ui_keys_free` in `src/wasm/emcc.h`). Getestet: 13 schnell
+  getippte Ziffern kommen vollständig an.
+- Wächter: Holt der Rechner 8 Sekunden lang keine Taste ab, steht über dem
+  Display „Rechner reagiert seit 8 s nicht auf Tasten“. Stürzt sein Thread
+  ab, steht dort „Absturz des Rechners: …“. Ein Tipp auf die Meldung
+  startet die Seite neu. Der Text eines Absturzes wird gespeichert und
+  beim nächsten Start als „Letzter Absturz: …“ angezeigt.
+- Größere Stacks für den Rechner-Thread (`pwa/build.sh`): 1 MB C-Stack
+  statt 64 KB, 64 KB ASYNCIFY-Puffer statt 4 KB.
+- `pwa/IPHONE.md`, Abschnitt „Fehlersuche“, um die neuen Meldungen ergänzt.
+- Commit `4f99de0b`. Die Simulator-Testsuite ist nicht betroffen (die
+  einzige C-Änderung wird nur für die Web-App übersetzt).
 
 
 ## Offen
