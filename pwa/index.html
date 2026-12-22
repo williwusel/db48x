@@ -646,17 +646,27 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', requestSave);
 
+// The calculator stores files named by a text (e.g. "BATTERY.CSV" 'ΣData'
+// STO, then Σ+) in data/, as on the calculator's disk. Keep that folder in
+// the saved part of the file system, so that such files persist.
+function linkDataFolder() {
+  try { FS.mkdir('/state/data'); } catch (e) { /* exists */ }
+  try { FS.symlink('/state/data', '/data'); } catch (e) { /* exists */ }
+}
+
 function mountState(done) {
   try { FS.mkdir('/state'); } catch (e) { /* exists */ }
   const idbfs = (typeof IDBFS !== 'undefined') ? IDBFS : FS.filesystems.IDBFS;
   if (!idbfs) {
     console.warn('IDBFS not linked: state will not persist');
+    linkDataFolder();
     done();
     return;
   }
   FS.mount(idbfs, {}, '/state');
   FS.syncfs(true, (err) => {
     if (err) console.warn('Loading saved state failed', err);
+    linkDataFolder();
     done();
   });
 }

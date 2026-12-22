@@ -334,7 +334,8 @@ Speichert den aktuellen Bildschirminhalt in einer datierten Datei im Flash-Speic
 
 ## BatteryVoltage
 
-Liefert die aktuelle Batteriespannung als Dezimalwert.
+Liefert die aktuelle Batteriespannung als Wert mit Einheit in Millivolt,
+z. B. `2960_mV`. `UVAL` liefert die Zahl allein, etwa für Statistiken.
 
 ## USBPowered
 

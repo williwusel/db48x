@@ -33781,7 +33781,8 @@ Capture the current state of the screen in a dated file stored on the flash stor
 
 ## BatteryVoltage
 
-Return the current battery voltage as a decimal value.
+Return the current battery voltage as a unit value in millivolts, e.g.
+`2960_mV`. Use `UVAL` to get the number alone, e.g. for statistics.
 
 ## USBPowered
 
