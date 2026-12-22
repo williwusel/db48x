@@ -94,6 +94,11 @@
     #backupPanel .row button { flex: 1; }
     #backupPanel .hint { color: #999; font-size: 13px; }
     #backupMsg { color: #8c8; font-size: 13px; min-height: 1em; }
+    #logText {
+      font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere;
+      max-height: 45dvh; overflow-y: auto; margin: 8px 0;
+      background: #000; color: #ccc; padding: 8px; border-radius: 6px;
+    }
   </style>
 </head>
 <body>
@@ -116,6 +121,19 @@
       <div class="row">
         <button id="importBtn">Datei importieren …</button>
         <button id="backupClose">Schließen</button>
+      </div>
+      <div class="row">
+        <button id="logBtn">Protokoll</button>
+      </div>
+      <div id="logBox" hidden>
+        <h2>Protokoll</h2>
+        <div class="hint">Fehler und Abstürze, die neuesten unten. Zum
+          Weitergeben kopieren und in eine Nachricht einfügen.</div>
+        <pre id="logText"></pre>
+        <div class="row">
+          <button id="logCopy">Kopieren</button>
+          <button id="logClear">Leeren</button>
+        </div>
       </div>
       <input type="file" id="importFile" accept=".48S,.48s,text/plain" hidden>
       <p class="hint">Unter neuem Namen sichern im Rechner:
@@ -142,10 +160,26 @@ const KB_RATIO = 1.3;
 const statusEl = document.getElementById('status');
 const setStatus = (t) => { statusEl.textContent = t || ''; };
 
-// Errors caught in the key and display loops: shown for a while, because an
-// iPhone has no console to look at
+// Log of errors and crashes, kept across restarts: an iPhone has no console
+// to look at (window "Sicherung" → "Protokoll")
+const LOG_KEY = 'db50x-log';
+const LOG_MAX = 50000;
+const readLog = () => {
+  try { return localStorage.getItem(LOG_KEY) || ''; } catch (e) { return ''; }
+};
+const logLine = (text) => {
+  let log = readLog() + new Date().toLocaleString() + '  ' + text + '\n';
+  if (log.length > LOG_MAX) {
+    log = log.slice(log.length - LOG_MAX);
+    log = log.slice(log.indexOf('\n') + 1);
+  }
+  try { localStorage.setItem(LOG_KEY, log); } catch (e) { /* private mode */ }
+};
+
+// Errors caught in the key and display loops: shown for a while
 const reportError = (where, e) => {
   console.error(where + ':', e);
+  logLine('Fehler (' + where + '): ' + (e && e.stack ? e.stack : e));
   setStatus('Fehler (' + where + '): ' + (e && e.message ? e.message : e));
   setTimeout(() => setStatus(''), 15000);
 };
@@ -157,20 +191,23 @@ const CRASH_KEY = 'db50x-crash';
 let crashed = false;
 const restartHint = ' – hier tippen zum Neustart';
 const reportCrash = (text) => {
+  console.error('Rechnerkern:', text);
+  logLine('Absturz des Rechners: ' + text);
   if (crashed) return;
   crashed = true;
-  console.error('Rechnerkern:', text);
   try {
     localStorage.setItem(CRASH_KEY,
                          new Date().toLocaleString() + ' ' + BUILD_VERSION +
                          ': ' + text);
   } catch (e) { /* private mode */ }
-  setStatus('Absturz des Rechners: ' + text + restartHint);
+  setStatus('Absturz des Rechners (Text: Sicherung → Protokoll)' +
+            restartHint);
   statusEl.onclick = () => location.reload();
 };
 const showStuck = (on, seconds) => {
   if (crashed) return;
   if (on) {
+    logLine('Rechner holt seit ' + seconds + ' s keine Tasten ab');
     setStatus('Rechner reagiert seit ' + seconds + ' s nicht auf Tasten' +
               restartHint);
     statusEl.onclick = () => location.reload();
@@ -574,6 +611,34 @@ document.getElementById('importBtn').addEventListener('click', () => importFile.
 document.getElementById('backupClose').addEventListener('click', () => {
   backupPanel.hidden = true;
 });
+const logBox = document.getElementById('logBox');
+const logText = document.getElementById('logText');
+document.getElementById('logBtn').addEventListener('click', () => {
+  logBox.hidden = !logBox.hidden;
+  logText.textContent = readLog() || '(leer)';
+  if (!logBox.hidden) {
+    logText.scrollTop = logText.scrollHeight;
+    logBox.scrollIntoView();
+  }
+});
+document.getElementById('logCopy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(readLog());
+    backupMsg.textContent = 'Protokoll kopiert.';
+  } catch (e) {
+    // No clipboard access: select the text for "Kopieren" of the system
+    const range = document.createRange();
+    range.selectNodeContents(logText);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    backupMsg.textContent = 'Text markiert: über das Menü kopieren.';
+  }
+});
+document.getElementById('logClear').addEventListener('click', () => {
+  if (!confirm('Protokoll leeren?')) return;
+  try { localStorage.removeItem(LOG_KEY); } catch (e) { /* private mode */ }
+  logText.textContent = '(leer)';
+});
 
 // Leaving the app (home button, app switcher, screen lock)
 document.addEventListener('visibilitychange', () => {
@@ -604,9 +669,11 @@ function startCalculator() {
     // Errors of the calculator thread only arrive here
     printErr(text) {
       console.warn(text);
-      if (/worker sent an error|Aborted|RuntimeError|exceeded|unreachable/i
+      if (/Thread-Fehler|worker sent an error|Aborted|RuntimeError|exceeded|unreachable/i
           .test(text))
         reportCrash(text);
+      else
+        logLine(text);
     },
     onAbort(what) {
       reportCrash('abort: ' + what);
@@ -619,6 +686,7 @@ function startCalculator() {
 }
 
 function boot() {
+  logLine('Start ' + BUILD_VERSION + ', ' + navigator.userAgent);
   let lastCrash = null;
   try {
     lastCrash = localStorage.getItem(CRASH_KEY);

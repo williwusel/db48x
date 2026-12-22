@@ -490,8 +490,11 @@ Rechner reagiert nicht mehr auf Tasten:
   Seite neu. Der Rechner kommt dann mit dem zuletzt automatisch gesicherten
   Zustand zurück.
 - Der Text eines Absturzes wird gespeichert und beim nächsten Start
-  30 Sekunden lang als „Letzter Absturz: …“ angezeigt. Bitte diesen Text
-  notieren.
+  30 Sekunden lang als „Letzter Absturz: …“ angezeigt.
+- Den vollständigen Text samt Aufrufkette zeigt das Protokoll: „Sicherung“
+  → „Protokoll“. „Kopieren“ legt es in die Zwischenablage, zum Einfügen in
+  eine Nachricht. „Leeren“ löscht es. Es hält die letzten rund 50 000
+  Zeichen und bleibt über Neustarts erhalten.
 - Tasten, die man tippt, während der Rechner beschäftigt ist, warten jetzt,
   bis er sie abholt. Vorher gingen ab der fünften Taste welche verloren.
 

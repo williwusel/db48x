@@ -90,7 +90,9 @@ CFG
     #   model's help, PNG files the calculator cannot display, .DS_Store);
     # - library/, which the entries of config/library.csv (Lib menu) load;
     # - larger stacks than the 64 KB C stack and 4 KB ASYNCIFY buffer of
-    #   Emscripten: the calculator thread sleeps deep inside help and menus.
+    #   Emscripten: the calculator thread sleeps deep inside help and menus;
+    # - pre.js and function names, so that a crash of the calculator thread
+    #   reaches the log of the page with a readable call stack.
     local wasm_ldflags="-pthread -fexceptions -sMODULARIZE=0 -sRESERVED_FUNCTION_POINTERS=20 -sPTHREAD_POOL_SIZE=4 --bind $WASM_LINK_OPT"
     wasm_ldflags+=' --embed-file $(TOP)config'
     local f
@@ -99,6 +101,7 @@ CFG
     done
     wasm_ldflags+=" --exclude-file '*.DS_Store' -sASYNCIFY -lidbfs.js"
     wasm_ldflags+=" -sSTACK_SIZE=1MB -sASYNCIFY_STACK_SIZE=65536"
+    wasm_ldflags+=' --pre-js $(TOP)pwa/pre.js --profiling-funcs'
     # Colour: the Makefile only sets CONFIG_COLOR for Qt (qmake) builds, so
     # add it through the (otherwise unused) platform defines.
     local make_target=wasm color_defines=
